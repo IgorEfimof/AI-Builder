@@ -241,6 +241,10 @@
         /* CHAT TOOLBAR */
         .chat-toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }\n        .chat-toolbar::-webkit-scrollbar { display: none; }
         .chat-toolbar .model-selector { flex: 1 0 112px; min-width: 112px; margin: 0; }
+        .mode-selector { display:flex; align-items:center; gap:5px; flex:0 0 auto; padding:6px 8px; background:var(--bg-primary); border:1px solid var(--border); border-radius:10px; font-size:11px; }
+        .mode-selector label { color:var(--text-secondary); font-weight:600; white-space:nowrap; }
+        .mode-selector select { max-width:132px; min-width:0; border:0; outline:none; background:transparent; color:var(--text-primary); font-size:11px; font-weight:600; }
+        @media (max-width:520px) { .mode-selector { padding:6px 6px; gap:3px; } .mode-selector label { display:none; } .mode-selector select { max-width:116px; font-size:10px; } }
         .toolbar-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
         .toolbar-actions .attach-btn { width: 31px; height: 31px; }
         .toolbar-prompt-btn {
@@ -660,6 +664,14 @@
             </div>
             <div class="chat-input-container">
                 <div class="chat-toolbar">
+                    <div class="mode-selector">
+                        <label for="modeSelect">Режим:</label>
+                        <select id="modeSelect" aria-label="Режим работы AI">
+                            <option value="chat">Обычный AI</option>
+                            <option value="developer">AI-разработчик</option>
+                            <option value="image">Генератор изображений</option>
+                        </select>
+                    </div>
                     <div class="model-selector">
                     <label>🤖 Модель:</label>
                     <select id="modelSelect">
@@ -951,6 +963,23 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         const toastContainer = document.getElementById('toastContainer');
         const confirmModal = document.getElementById('confirmModal');
         const modelSelect = document.getElementById('modelSelect');
+        const modeSelect = document.getElementById('modeSelect');
+        let currentMode = 'chat';
+
+        function setMode(mode) {
+            currentMode = ['chat', 'developer', 'image'].includes(mode) ? mode : 'chat';
+            modeSelect.value = currentMode;
+            chatInput.placeholder = currentMode === 'developer'
+                ? 'Опишите приложение или задачу по коду...'
+                : currentMode === 'image'
+                    ? 'Опишите изображение, которое хотите создать...'
+                    : 'Задайте любой вопрос...';
+        }
+
+        modeSelect.addEventListener('change', () => {
+            setMode(modeSelect.value);
+            if (currentMode === 'image') showToast('Для реальной генерации изображений нужно подключить отдельный Image API. Пока этот режим не отправляет запросы.', 'info', 5000);
+        });
         const usePromptBtn = document.getElementById('usePromptBtn');
         const editPromptBtn = document.getElementById('editPromptBtn');
         const promptEditorModal = document.getElementById('promptEditorModal');
@@ -2423,6 +2452,10 @@ async function testConnection(provider) {
         async function sendMessage() {
             const prompt = chatInput.value.trim();
             if ((!prompt && pendingAttachments.length === 0) || isGenerating) return;
+            if (currentMode === 'image') {
+                showToast('Генерация изображений пока не подключена: текущие чат-модели возвращают текст, а не готовые изображения. Подключите совместимый Image API.', 'info', 6000);
+                return;
+            }
             
             const apiKey = getApiKey(currentProvider);
             if (!apiKey) {
@@ -2501,7 +2534,9 @@ async function testConnection(provider) {
 
             try {
                 let systemPrompt;
-                if (hasImages) {
+                if (currentMode === 'chat') {
+                    systemPrompt = 'Ты универсальный AI-ассистент. Отвечай естественно и по существу на вопросы пользователя: объясняй, анализируй, переводи, помогай с текстами, идеями, планированием и повседневными задачами. Не создавай сайты, приложения, HTML, CSS или программный код, если пользователь прямо не попросил написать или изменить код. Если пользователь просит код, сначала уточни требования при необходимости, затем дай понятный ответ и код в обычном текстовом формате. Если приложены изображения или файлы, внимательно изучи их содержимое и отвечай на вопрос пользователя. Не утверждай, что выполнил действия, которые фактически не выполнял.';
+                } else if (hasImages) {
                     const imageAssets = pendingAttachments.filter(a => a.type === 'image');
                     const imageAssetInstructions = imageAssets.map((att, index) =>
                         'ИЗОБРАЖЕНИЕ ' + (index + 1) + ': ' + att.name + '. Маркер для вставки самого файла в итоговый HTML: __AI_BUILDER_IMAGE_' + (index + 1) + '__.'
@@ -2589,6 +2624,18 @@ const response = await fetch(apiUrl, {
                 
                 const data = await response.json();
                 let rawText = data.choices[0].message.content || '';
+
+                if (currentMode === 'chat') {
+                    if (isFreeModel) incrementFreeRequests();
+                    chatHistory.push({ role: 'user', content: userContent });
+                    chatHistory.push({ role: 'assistant', content: rawText });
+                    if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+                    typingMsg.remove();
+                    addMessage('ai', escapeHtml(rawText || 'Модель вернула пустой ответ.').replace(/\n/g, '<br>'));
+                    autoSaveActiveChat();
+                    return;
+                }
+
                 let rawCode = rawText.trim();
                 
                 // УЛУЧШЕННЫЙ ПАРСЕР КОДА
@@ -2671,6 +2718,7 @@ const response = await fetch(apiUrl, {
         }
 
         // ===== ИНИЦИАЛИЗАЦИЯ =====
+        setMode('chat');
         loadSavedChats();
 
         // Восстанавливаем последний активный проект после перезагрузки Safari.
