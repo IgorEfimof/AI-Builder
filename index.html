@@ -252,6 +252,30 @@
         .toolbar-prompt-btn:hover, .toolbar-prompt-btn.active {
             color: var(--accent); border-color: var(--accent); background: var(--bg-tertiary);
         }
+        .prompt-manager-content { max-width: 560px; }
+        .prompt-manager-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .prompt-manager-heading .modal-title { margin-bottom: 0; }
+        .prompt-notebook-btn {
+            width: 38px; height: 38px; flex: 0 0 38px; border-radius: 10px;
+            border: 1px solid var(--border); background: var(--bg-primary);
+            color: var(--text-primary); font-size: 20px; cursor: pointer;
+        }
+        .prompt-notebook-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .prompt-library-list { display: flex; flex-direction: column; gap: 8px; max-height: 48vh; overflow-y: auto; margin: 12px 0; }
+        .prompt-library-item {
+            display: flex; align-items: center; gap: 9px; padding: 10px;
+            border: 1px solid var(--border); border-radius: 10px; background: var(--bg-primary);
+        }
+        .prompt-library-name { flex: 1; min-width: 0; color: var(--text-primary); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+        .prompt-library-item.selected { border-color: var(--accent); background: var(--bg-tertiary); }
+        .prompt-library-action {
+            width: 34px; height: 34px; flex: 0 0 34px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--bg-secondary);
+            color: var(--text-primary); cursor: pointer; font-size: 17px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .prompt-library-action.selected-check { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+        .prompt-library-empty { padding: 18px 10px; text-align: center; color: var(--text-secondary); font-size: 13px; }
         .prompt-editor-textarea {
             width: 100%; min-height: 180px; resize: vertical; padding: 12px;
             border: 1px solid var(--border); border-radius: 10px;
@@ -736,14 +760,25 @@
         </div>
     </div>
 
-    <!-- РЕДАКТОР ПРОМПТА -->
+    <!-- РЕДАКТОР И БИБЛИОТЕКА ПРОМПТОВ -->
     <div class="modal" id="promptEditorModal">
-        <div class="modal-content">
-            <div class="modal-title">📝 Редактирование промпта</div>
-            <div class="modal-subtitle">Сохранённый промпт будет добавляться к системной инструкции AI при включении кнопки «П».</div>
-            <textarea class="prompt-editor-textarea" id="promptEditorTextarea" placeholder="Введите готовый промпт..."></textarea>
-            <button class="modal-btn" id="savePromptBtn">💾 Сохранить промпт</button>
-            <button class="test-btn" id="cancelPromptBtn">Отмена</button>
+        <div class="modal-content prompt-manager-content">
+            <div class="prompt-manager-heading">
+                <div class="modal-title" id="promptManagerTitle">📝 Редактирование промпта</div>
+                <button class="prompt-notebook-btn" id="promptNotebookBtn" type="button" title="Список сохранённых промптов" aria-label="Список промптов">🗒️</button>
+            </div>
+            <div id="promptEditorView">
+                <div class="modal-subtitle">Редактируйте выбранный промпт. Можно хранить до 10 готовых промптов.</div>
+                <textarea class="prompt-editor-textarea" id="promptEditorTextarea" placeholder="Введите готовый промпт..."></textarea>
+                <button class="modal-btn" id="savePromptBtn">💾 Сохранить промпт</button>
+            </div>
+            <div id="promptLibraryView" style="display:none;">
+                <div class="modal-subtitle">Выберите промпт галочкой или откройте его карандашом для редактирования.</div>
+                <div class="prompt-library-list" id="promptLibraryList"></div>
+                <button class="modal-btn" id="addPromptBtn">＋ Добавить промпт</button>
+                <button class="test-btn" id="backToPromptEditorBtn">← Назад к редактору</button>
+            </div>
+            <button class="test-btn" id="cancelPromptBtn">Закрыть</button>
         </div>
     </div>
 
@@ -923,28 +958,141 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         const savePromptBtn = document.getElementById('savePromptBtn');
         const cancelPromptBtn = document.getElementById('cancelPromptBtn');
         const DEFAULT_READY_PROMPT = 'Работай как опытный senior frontend-разработчик и UI/UX-дизайнер. Создавай полноценное, современное, визуально аккуратное и адаптивное приложение. Внимательно учитывай все требования запроса, продумывай удобство интерфейса, корректную работу на телефонах, планшетах и компьютерах. Используй чистый HTML, CSS и JavaScript в одном автономном файле, если пользователь не указал иное. Реализуй все заявленные функции по-настоящему, без имитаций и фиктивных кнопок. Сохраняй существующий дизайн и функциональность при доработке, не меняй то, о чём пользователь не просил. Перед выдачей проверь код на ошибки и верни полный готовый результат.';
-        let readyPrompt = localStorage.getItem('ai_builder_ready_prompt') || DEFAULT_READY_PROMPT;
+        const PROMPTS_STORAGE_KEY = 'ai_builder_prompts_v2';
+        let readyPrompts = [];
+        try {
+            const storedPrompts = JSON.parse(localStorage.getItem(PROMPTS_STORAGE_KEY) || 'null');
+            if (Array.isArray(storedPrompts)) readyPrompts = storedPrompts.filter(p => p && typeof p.id === 'string' && typeof p.text === 'string').slice(0, 10);
+        } catch (e) { readyPrompts = []; }
+        // Миграция прежнего одиночного промпта без потери пользовательского текста.
+        if (!readyPrompts.length) {
+            const legacyPrompt = localStorage.getItem('ai_builder_ready_prompt') || DEFAULT_READY_PROMPT;
+            readyPrompts = [{ id: 'prompt-default', name: 'Основной промпт', text: legacyPrompt }];
+        }
+        let selectedPromptId = localStorage.getItem('ai_builder_selected_prompt_id') || readyPrompts[0].id;
+        if (!readyPrompts.some(p => p.id === selectedPromptId)) selectedPromptId = readyPrompts[0].id;
         let readyPromptEnabled = localStorage.getItem('ai_builder_ready_prompt_enabled') === 'true';
+        let promptEditorViewMode = 'editor';
+        const promptEditorView = document.getElementById('promptEditorView');
+        const promptLibraryView = document.getElementById('promptLibraryView');
+        const promptLibraryList = document.getElementById('promptLibraryList');
+        const promptNotebookBtn = document.getElementById('promptNotebookBtn');
+        const addPromptBtn = document.getElementById('addPromptBtn');
+        const backToPromptEditorBtn = document.getElementById('backToPromptEditorBtn');
+        const promptManagerTitle = document.getElementById('promptManagerTitle');
+
+        function getSelectedPrompt() { return readyPrompts.find(p => p.id === selectedPromptId) || readyPrompts[0]; }
+        function persistReadyPrompts() {
+            localStorage.setItem(PROMPTS_STORAGE_KEY, JSON.stringify(readyPrompts.slice(0, 10)));
+            localStorage.setItem('ai_builder_selected_prompt_id', selectedPromptId);
+            const selected = getSelectedPrompt();
+            if (selected) localStorage.setItem('ai_builder_ready_prompt', selected.text);
+        }
         function refreshPromptButton() {
             usePromptBtn.classList.toggle('active', readyPromptEnabled);
             usePromptBtn.setAttribute('aria-pressed', String(readyPromptEnabled));
         }
+        function showPromptEditor() {
+            promptEditorViewMode = 'editor';
+            promptEditorView.style.display = '';
+            promptLibraryView.style.display = 'none';
+            promptManagerTitle.textContent = '📝 Редактирование промпта';
+            const selected = getSelectedPrompt();
+            promptEditorTextarea.value = selected ? selected.text : '';
+        }
+        function renderPromptLibrary() {
+            promptLibraryList.innerHTML = '';
+            if (!readyPrompts.length) {
+                const empty = document.createElement('div');
+                empty.className = 'prompt-library-empty';
+                empty.textContent = 'Пока нет сохранённых промптов.';
+                promptLibraryList.appendChild(empty);
+            }
+            readyPrompts.forEach((prompt, index) => {
+                const item = document.createElement('div');
+                item.className = 'prompt-library-item' + (prompt.id === selectedPromptId ? ' selected' : '');
+                const name = document.createElement('div');
+                name.className = 'prompt-library-name';
+                name.textContent = prompt.name || ('Промпт ' + (index + 1));
+                const edit = document.createElement('button');
+                edit.type = 'button'; edit.className = 'prompt-library-action';
+                edit.textContent = '✏️'; edit.title = 'Редактировать этот промпт';
+                edit.addEventListener('click', () => {
+                    selectedPromptId = prompt.id;
+                    persistReadyPrompts();
+                    showPromptEditor();
+                    renderPromptLibrary();
+                });
+                const choose = document.createElement('button');
+                choose.type = 'button'; choose.className = 'prompt-library-action selected-check';
+                choose.textContent = prompt.id === selectedPromptId ? '✓' : '○';
+                choose.title = prompt.id === selectedPromptId ? 'Выбран' : 'Выбрать этот промпт';
+                choose.setAttribute('aria-label', choose.title);
+                choose.addEventListener('click', () => {
+                    selectedPromptId = prompt.id;
+                    persistReadyPrompts();
+                    renderPromptLibrary();
+                    showToast('Выбран: ' + (prompt.name || ('Промпт ' + (index + 1))), 'success');
+                });
+                item.append(name, edit, choose);
+                promptLibraryList.appendChild(item);
+            });
+            addPromptBtn.disabled = readyPrompts.length >= 10;
+            addPromptBtn.style.opacity = addPromptBtn.disabled ? '.5' : '1';
+            addPromptBtn.title = addPromptBtn.disabled ? 'Достигнут лимит — 10 промптов' : 'Создать новый промпт';
+        }
+        function openPromptLibrary() {
+            promptEditorViewMode = 'library';
+            promptEditorView.style.display = 'none';
+            promptLibraryView.style.display = '';
+            promptManagerTitle.textContent = '🗒️ Готовые промпты (' + readyPrompts.length + '/10)';
+            renderPromptLibrary();
+        }
+        function refreshPromptEditorTitle() {
+            promptManagerTitle.textContent = promptEditorViewMode === 'library'
+                ? '🗒️ Готовые промпты (' + readyPrompts.length + '/10)'
+                : '📝 Редактирование промпта';
+        }
+        persistReadyPrompts();
         refreshPromptButton();
         usePromptBtn.addEventListener('click', () => {
             readyPromptEnabled = !readyPromptEnabled;
             localStorage.setItem('ai_builder_ready_prompt_enabled', String(readyPromptEnabled));
             refreshPromptButton();
-            showToast(readyPromptEnabled ? 'Готовый промпт включён для следующих запросов' : 'Готовый промпт выключен', 'info');
+            showToast(readyPromptEnabled ? 'Готовый промпт включён для следующих запросов' : 'Готовый промпт выключен — свободный режим AI', 'info');
         });
         editPromptBtn.addEventListener('click', () => {
-            promptEditorTextarea.value = readyPrompt;
+            showPromptEditor();
             promptEditorModal.classList.add('show');
             promptEditorTextarea.focus();
         });
+        promptNotebookBtn.addEventListener('click', () => {
+            if (promptEditorViewMode === 'library') showPromptEditor();
+            else openPromptLibrary();
+        });
+        backToPromptEditorBtn.addEventListener('click', showPromptEditor);
+        addPromptBtn.addEventListener('click', () => {
+            if (readyPrompts.length >= 10) return;
+            const newPrompt = { id: 'prompt-' + Date.now(), name: 'Новый промпт ' + (readyPrompts.length + 1), text: '' };
+            readyPrompts.push(newPrompt);
+            selectedPromptId = newPrompt.id;
+            persistReadyPrompts();
+            showPromptEditor();
+            promptEditorTextarea.focus();
+            showToast('Новый промпт создан. Введите текст и сохраните.', 'info');
+        });
         savePromptBtn.addEventListener('click', () => {
-            readyPrompt = promptEditorTextarea.value.trim();
-            localStorage.setItem('ai_builder_ready_prompt', readyPrompt);
-            promptEditorModal.classList.remove('show');
+            const selected = getSelectedPrompt();
+            if (!selected) return;
+            const text = promptEditorTextarea.value.trim();
+            if (!text) {
+                showToast('Введите текст промпта перед сохранением', 'error');
+                return;
+            }
+            selected.text = text;
+            const firstLine = text.split(/\r?\n/).map(line => line.trim()).find(Boolean) || 'Промпт';
+            selected.name = firstLine.length > 48 ? firstLine.slice(0, 48) + '…' : firstLine;
+            persistReadyPrompts();
             showToast('Промпт сохранён', 'success');
         });
         cancelPromptBtn.addEventListener('click', () => promptEditorModal.classList.remove('show'));
@@ -2365,8 +2513,9 @@ async function testConnection(provider) {
                     systemPrompt = 'Ты эксперт по веб-разработке. Создавай полноценные красивые HTML-приложения с современным дизайном, адаптивной вёрсткой и плавными анимациями. Используй flexbox/grid, CSS-переменные, красивые цветовые схемы. Добавляй интерактивность через JavaScript. Возвращай ТОЛЬКО код от <!DOCTYPE html> до </html>. Никаких пояснений, markdown-блоков или комментариев снаружи.';
                 }
 
-                if (readyPromptEnabled && readyPrompt) {
-                    systemPrompt += '\n\nДОПОЛНИТЕЛЬНЫЙ ПРОМПТ ПОЛЬЗОВАТЕЛЯ:\n' + readyPrompt;
+                const selectedReadyPrompt = getSelectedPrompt();
+                if (readyPromptEnabled && selectedReadyPrompt && selectedReadyPrompt.text) {
+                    systemPrompt += '\n\nДОПОЛНИТЕЛЬНЫЙ ПРОМПТ ПОЛЬЗОВАТЕЛЯ:\n' + selectedReadyPrompt.text;
                 }
 
                 const messages = [{ role: 'system', content: systemPrompt }];
