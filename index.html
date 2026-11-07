@@ -698,7 +698,8 @@
                             </button>
                         </div>
                         <button class="toolbar-prompt-btn" id="usePromptBtn" type="button" title="Включить или выключить готовый промпт" aria-label="Готовый промпт">П</button>
-                        <button class="toolbar-prompt-btn" id="editPromptBtn" type="button" title="Редактировать промпт" aria-label="Редактировать промпт">📝</button>
+                        <button class="toolbar-prompt-btn" id="editPromptBtn" type="button" title="Редактировать выбранный промпт" aria-label="Редактировать промпт">✏️</button>
+                        <button class="toolbar-prompt-btn" id="promptLibraryBtn" type="button" title="Открыть библиотеку базовых промптов" aria-label="Библиотека промптов">📒</button>
                     </div>
                 </div>
                 <div class="attachments-preview" id="attachmentsPreview"></div>
@@ -982,6 +983,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         });
         const usePromptBtn = document.getElementById('usePromptBtn');
         const editPromptBtn = document.getElementById('editPromptBtn');
+        const promptLibraryBtn = document.getElementById('promptLibraryBtn');
         const promptEditorModal = document.getElementById('promptEditorModal');
         const promptEditorTextarea = document.getElementById('promptEditorTextarea');
         const savePromptBtn = document.getElementById('savePromptBtn');
@@ -1094,6 +1096,10 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             showPromptEditor();
             promptEditorModal.classList.add('show');
             promptEditorTextarea.focus();
+        });
+        promptLibraryBtn.addEventListener('click', () => {
+            openPromptLibrary();
+            promptEditorModal.classList.add('show');
         });
         promptNotebookBtn.addEventListener('click', () => {
             if (promptEditorViewMode === 'library') showPromptEditor();
