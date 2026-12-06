@@ -2786,6 +2786,7 @@ const response = await fetch(apiUrl, {
         const VF_WALL_TYPES = { idea:"Идея / улучшение", bug:"Ошибка", question:"Вопрос", praise:"Похвала" };
         let vfWallRefreshTimer = null;
         let vfWallBusy = false;
+        let vfWallLoading = false;
 
         function openVfWall() {
             const modal = document.getElementById("vfWallModal");
@@ -2817,7 +2818,8 @@ const response = await fetch(apiUrl, {
 
         async function loadVfWall() {
             const list = document.getElementById("vfWallList");
-            if (vfWallBusy) return;
+            if (vfWallLoading) return;
+            vfWallLoading = true;
             try {
                 const response = await fetch(`${VF_WALL_API}/api/public/projects/${encodeURIComponent(VF_WALL_PROJECT_ID)}/feed`, {
                     method:"GET", headers:{ "Accept":"application/json" }, cache:"no-store"
@@ -2847,6 +2849,8 @@ const response = await fetch(apiUrl, {
                 });
             } catch (error) {
                 list.replaceChildren(vfWallNode("div","vf-wall-status", "Не удалось загрузить ленту: " + error.message));
+            } finally {
+                vfWallLoading = false;
             }
         }
 
