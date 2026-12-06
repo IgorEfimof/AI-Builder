@@ -1,0 +1,55 @@
+name: Validate AI Builder and VibeFeedback integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/validate-vibefeedback.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/validate-vibefeedback.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check inline JavaScript syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b[^>]*>([\\s\\S]*?)</script\\s*>", html, re.I)
+          inline = [script for script in scripts if script.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/ai-builder-inline.js").write_text("\\n;\\n".join(inline), encoding="utf-8")
+          print(f"Extracted {len(inline)} inline script(s)")
+          PY
+          node --check /tmp/ai-builder-inline.js
+
+      - name: Verify the dedicated AI Builder feed is reachable
+        shell: bash
+        run: |
+          URL="https://vibefeedback-api.rromanov2023.workers.dev/api/public/projects/QLdquSX6N5hOpESkzgwffmCL/feed"
+          curl --fail --silent --show-error \
+            -H "Origin: https://igorefimof.github.io" \
+            -H "Accept: application/json" \
+            "$URL" -o /tmp/vf-feed.json -D /tmp/vf-headers.txt
+          grep -Fqi "Access-Control-Allow-Origin: https://igorefimof.github.io" /tmp/vf-headers.txt
+          node -e "const d=require('/tmp/vf-feed.json'); if(!d.ok || !d.project || !Array.isArray(d.items)) process.exit(1); console.log('AI Builder feed OK:', d.project.name, '| posts:', d.items.length)"
