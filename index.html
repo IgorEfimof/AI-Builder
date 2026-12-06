@@ -2892,6 +2892,12 @@ const response = await fetch(apiUrl, {
             if (event.target.id === "vfWallModal") closeVfWall();
         });
 
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && document.getElementById("vfWallModal").classList.contains("show")) {
+                closeVfWall();
+            }
+        });
+
         // ===== ИНИЦИАЛИЗАЦИЯ =====
         setMode('chat');
         loadSavedChats();
