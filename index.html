@@ -839,6 +839,7 @@
                 <button class="provider-tab active" data-provider="openrouter" onclick="switchProviderTab('openrouter', this)">OpenRouter</button>
                 <button class="provider-tab" data-provider="ollama" onclick="switchProviderTab('ollama', this)">Ollama Cloud</button>
                 <button class="provider-tab" data-provider="zai" onclick="switchProviderTab('zai', this)">Z.ai</button>
+                <button class="provider-tab" data-provider="cloudflare" onclick="switchProviderTab('cloudflare', this)">Cloudflare AI</button>
             </div>
 
             <!-- OpenRouter Section -->
@@ -880,6 +881,13 @@
     </button>
 </div>
 
+
+            <div class="provider-section" id="cloudflareSection">
+                <div class="modal-subtitle">Cloudflare Workers AI — GLM-4.7 Flash. Введите токен доступа к Worker. Секрет Cloudflare API хранится только в настройках Worker.</div>
+                <input type="password" class="modal-input" id="cloudflareKeyInput" placeholder="Токен доступа к Worker" autocomplete="off">
+                <button class="modal-btn" onclick="saveProviderKey('cloudflare')">💾 Сохранить Cloudflare AI</button>
+                <button class="test-btn" onclick="testConnection('cloudflare')">🔍 Проверить Cloudflare AI</button>
+            </div>
 
             <!-- Ollama Section -->
             <div class="provider-section" id="ollamaSection">
@@ -979,6 +987,7 @@
 
 // Отдельный Worker для Z.ai (GLM)
 const ZAI_WORKER_URL = 'https://ai-builder-zai.rromanov2023.workers.dev';
+const CLOUDFLARE_AI_WORKER_URL = 'https://ai-builder-cloudflare.rromanov2023.workers.dev';
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         const KEY_INFO_URL = 'https://openrouter.ai/api/v1/key';
@@ -1618,7 +1627,8 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         function showApiKeyModal() {
             document.getElementById('openrouterKeyInput').value = localStorage.getItem('openrouter_api_key') || '';
             document.getElementById('ollamaKeyInput').value = localStorage.getItem('ollama_api_key') || '';
-            document.getElementById('zaiKeyInput').value = localStorage.getItem('zai_api_key') || '';
+            document.getElementById('zaiKeyInput').value = '';
+            document.getElementById('cloudflareKeyInput').value = '';
             apiKeyModal.classList.add('show');
             const activeTab = document.querySelector('.provider-tab[data-provider="' + currentProvider + '"]');
             switchProviderTab(currentProvider, activeTab || document.querySelector('.provider-tab[data-provider="openrouter"]'));
@@ -1636,7 +1646,9 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         }
 
         function updateModelList(provider) {
-            if (provider === 'zai') {
+            if (provider === 'cloudflare') {
+                modelSelect.innerHTML = '<option value="@cf/zai-org/glm-4.7-flash">GLM-4.7 Flash (Cloudflare Workers AI)</option>';
+            } else if (provider === 'zai') {
                 modelSelect.innerHTML = `
                     <option value="glm-4.7-flash">GLM-4.7 Flash (попробовать первым)</option>
                     <option value="glm-5.3-flash">GLM-5.3 Flash (может требовать баланс)</option>
@@ -1680,6 +1692,11 @@ function saveProviderKey(provider) {
         localStorage.setItem('openrouter_api_key', key);
         cachedKeyInfo = null;
 
+    } else if (provider === 'cloudflare') {
+        key = document.getElementById('cloudflareKeyInput').value.trim();
+        if (!key) { showToast('Введите токен доступа к Cloudflare Worker', 'error'); return; }
+        sessionStorage.setItem('cloudflare_ai_worker_token', key);
+
     } else if (provider === 'zai') {
         key = document.getElementById('zaiKeyInput').value.trim();
 
@@ -1707,7 +1724,7 @@ function saveProviderKey(provider) {
     apiKeyModal.classList.remove('show');
 
     showToast(
-        `Ключ ${provider === 'openrouter' ? 'OpenRouter' : provider === 'zai' ? 'Z.ai' : 'Ollama'} сохранён`,
+        `Подключение ${provider === 'openrouter' ? 'OpenRouter' : provider === 'zai' ? 'Z.ai' : provider === 'cloudflare' ? 'Cloudflare AI' : 'Ollama'} сохранено`,
         'success'
     );
 }
@@ -1720,6 +1737,9 @@ function getApiKey(provider) {
     if (provider === 'zai') {
         return (sessionStorage.getItem('zai_proxy_token') || '').trim();
     }
+    if (provider === 'cloudflare') {
+        return (sessionStorage.getItem('cloudflare_ai_worker_token') || '').trim();
+    }
 
     return (localStorage.getItem('openrouter_api_key') || '').trim();
 }
@@ -1729,11 +1749,7 @@ function getApiKey(provider) {
 
         
 async function testConnection(provider) {
-    const inputId = provider === 'openrouter'
-        ? 'openrouterKeyInput'
-        : provider === 'zai'
-            ? 'zaiKeyInput'
-            : 'ollamaKeyInput';
+    const inputId = provider === 'openrouter' ? 'openrouterKeyInput' : provider === 'zai' ? 'zaiKeyInput' : provider === 'cloudflare' ? 'cloudflareKeyInput' : 'ollamaKeyInput';
 
     const key = document.getElementById(inputId).value.trim();
 
@@ -1758,17 +1774,9 @@ async function testConnection(provider) {
     btn.disabled = true;
 
     try {
-        const url = provider === 'ollama'
-            ? CLOUDFLARE_WORKER_URL
-            : provider === 'zai'
-                ? ZAI_WORKER_URL
-                : OPENROUTER_API_URL;
+        const url = provider === 'ollama' ? CLOUDFLARE_WORKER_URL : provider === 'zai' ? ZAI_WORKER_URL : provider === 'cloudflare' ? CLOUDFLARE_AI_WORKER_URL : OPENROUTER_API_URL;
 
-        const model = provider === 'ollama'
-            ? 'gemma4:31b'
-            : provider === 'zai'
-                ? 'glm-4.7-flash'
-                : 'openrouter/free';
+        const model = provider === 'ollama' ? 'gemma4:31b' : provider === 'zai' ? 'glm-4.7-flash' : provider === 'cloudflare' ? '@cf/zai-org/glm-4.7-flash' : 'openrouter/free';
 
         const headers = {
             'Content-Type': 'application/json'
@@ -1776,6 +1784,8 @@ async function testConnection(provider) {
 
         if (provider === 'zai') {
             headers['X-Proxy-Token'] = key;
+        } else if (provider === 'cloudflare') {
+            headers['X-App-Token'] = key;
         } else {
             headers['Authorization'] = `Bearer ${key}`;
         }
@@ -1812,7 +1822,7 @@ async function testConnection(provider) {
         }
 
         showToast(
-            `${provider === 'ollama' ? 'Ollama' : provider === 'zai' ? 'Z.ai' : 'OpenRouter'} отвечает на запросы!`,
+            `${provider === 'ollama' ? 'Ollama' : provider === 'zai' ? 'Z.ai' : provider === 'cloudflare' ? 'Cloudflare AI' : 'OpenRouter'} отвечает на запросы!`,
             'success'
         );
 
@@ -2638,11 +2648,7 @@ async function testConnection(provider) {
                 messages.push({ role: 'user', content: userContent });
 
                 
-const apiUrl = currentProvider === 'ollama'
-    ? CLOUDFLARE_WORKER_URL
-    : currentProvider === 'zai'
-        ? ZAI_WORKER_URL
-        : OPENROUTER_API_URL;
+const apiUrl = currentProvider === 'ollama' ? CLOUDFLARE_WORKER_URL : currentProvider === 'zai' ? ZAI_WORKER_URL : currentProvider === 'cloudflare' ? CLOUDFLARE_AI_WORKER_URL : OPENROUTER_API_URL;
 
 const requestHeaders = {
     'Content-Type': 'application/json'
@@ -2650,6 +2656,8 @@ const requestHeaders = {
 
 if (currentProvider === 'zai') {
     requestHeaders['X-Proxy-Token'] = apiKey;
+} else if (currentProvider === 'cloudflare') {
+    requestHeaders['X-App-Token'] = apiKey;
 } else {
     requestHeaders['Authorization'] = `Bearer ${apiKey}`;
 }
