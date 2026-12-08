@@ -1627,8 +1627,8 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         function showApiKeyModal() {
             document.getElementById('openrouterKeyInput').value = localStorage.getItem('openrouter_api_key') || '';
             document.getElementById('ollamaKeyInput').value = localStorage.getItem('ollama_api_key') || '';
-            document.getElementById('zaiKeyInput').value = '';
-            document.getElementById('cloudflareKeyInput').value = '';
+            document.getElementById('zaiKeyInput').value = sessionStorage.getItem('zai_proxy_token') || '';
+            document.getElementById('cloudflareKeyInput').value = sessionStorage.getItem('cloudflare_ai_worker_token') || '';
             apiKeyModal.classList.add('show');
             const activeTab = document.querySelector('.provider-tab[data-provider="' + currentProvider + '"]');
             switchProviderTab(currentProvider, activeTab || document.querySelector('.provider-tab[data-provider="openrouter"]'));
@@ -2532,7 +2532,7 @@ async function testConnection(provider) {
             const apiKey = getApiKey(currentProvider);
             if (!apiKey) {
                 showApiKeyModal();
-                showToast(`Сначала введите ключ ${currentProvider === 'ollama' ? 'Ollama' : currentProvider === 'zai' ? 'Z.ai' : 'OpenRouter'}`, 'info');
+                showToast(`Сначала введите ключ ${currentProvider === 'ollama' ? 'Ollama' : currentProvider === 'zai' ? 'Z.ai' : currentProvider === 'cloudflare' ? 'Cloudflare AI' : 'OpenRouter'}`, 'info');
                 return;
             }
 
@@ -2938,7 +2938,7 @@ const response = await fetch(apiUrl, {
         }
 
         const savedProvider = localStorage.getItem('current_provider') || 'openrouter';
-        currentProvider = ['openrouter', 'ollama', 'zai'].includes(savedProvider) ? savedProvider : 'openrouter';
+        currentProvider = ['openrouter', 'ollama', 'zai', 'cloudflare'].includes(savedProvider) ? savedProvider : 'openrouter';
         updateModelList(currentProvider);
         
         document.querySelectorAll('.provider-tab').forEach(tab => {
