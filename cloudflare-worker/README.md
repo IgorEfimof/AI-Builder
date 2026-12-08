@@ -23,7 +23,7 @@ The expected Worker URL for this account is:
 3. Enter the same `APP_ACCESS_TOKEN` value you saved as a Worker secret.
 4. Save, then press **Check Cloudflare AI**.
 
-The Cloudflare API token and Account ID are never entered into the app. The Worker only permits the free-tier model `@cf/zai-org/glm-4.7-flash`; it rejects other model IDs so the app cannot accidentally select a different paid model through this proxy.
+The Cloudflare API token and Account ID are never entered into the app. The Worker only permits `@cf/zai-org/glm-4.7-flash`; it rejects other model IDs. Cloudflare's Workers AI Free plan includes a shared allowance of 10,000 Neurons per day. GLM-4.7 Flash is available on the Free plan within that allowance; once the daily allowance is exhausted, requests stop until the reset. On the Paid plan, usage above the included allowance is billed at Cloudflare's published rate (currently $0.011 per 1,000 Neurons). The model's published token-equivalent rates are $0.060 per million input tokens and $0.400 per million output tokens. Check the current pricing before relying on these figures.
 
 ## Important
 
