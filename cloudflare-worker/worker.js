@@ -59,28 +59,50 @@ export default {
     }
 
     const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/v1/chat/completions`;
-    const upstream = await fetch(upstreamUrl, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${env.CF_API_TOKEN}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model,
-        messages: body.messages,
-        temperature: typeof body.temperature === "number" ? body.temperature : 0.3,
-        max_tokens: Math.min(Number(body.max_tokens) || 2048, 8192),
-        stream: false
-      })
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort("upstream_timeout"), 90000);
 
-    const responseText = await upstream.text();
-    return new Response(responseText, {
-      status: upstream.status,
-      headers: {
-        "Content-Type": upstream.headers.get("Content-Type") || "application/json",
-        ...CORS_HEADERS
-      }
-    });
+    try {
+      const upstream = await fetch(upstreamUrl, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.CF_API_TOKEN}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model,
+          messages: body.messages,
+          temperature: typeof body.temperature === "number" ? body.temperature : 0.3,
+          max_tokens: Math.min(Number(body.max_tokens) || 2048, 8192),
+          stream: false
+        }),
+        signal: controller.signal
+      });
+
+      const responseText = await upstream.text();
+      return new Response(responseText, {
+        status: upstream.status,
+        headers: {
+          "Content-Type": upstream.headers.get("Content-Type") || "application/json",
+          ...CORS_HEADERS
+        }
+      });
+    } catch (error) {
+      const timedOut = controller.signal.aborted;
+      console.error("Workers AI upstream request failed", {
+        type: timedOut ? "timeout" : "fetch_error",
+        name: error?.name || "Error"
+      });
+      return json({
+        error: {
+          message: timedOut
+            ? "Cloudflare AI did not respond within 90 seconds. Please try again."
+            : "Could not reach Cloudflare AI. Please try again shortly.",
+          type: timedOut ? "upstream_timeout" : "upstream_unavailable"
+        }
+      }, timedOut ? 504 : 502);
+    } finally {
+      clearTimeout(timeoutId);
+    }
   }
 };
