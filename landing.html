@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10172a">
+<meta name="description" content="AI Builder Pro — создавайте сайты и веб-интерфейсы по обычному текстовому описанию. Просматривайте, редактируйте и скачивайте готовый HTML.">
+<title>AI Builder Pro — от идеи к работающему сайту</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121b31;--text:#f4f7ff;--muted:#aab5cc;--line:#263451;--accent:#6d8cff;--accent2:#35c6c8}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#1d3260 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{height:76px;display:flex;align-items:center;border-bottom:1px solid #ffffff12}.nav{display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:18px}.mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));font-size:21px}
+.navlinks{display:flex;align-items:center;gap:26px;color:var(--muted);font-size:14px}.navlinks a:hover{color:white}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 21px;border-radius:12px;background:linear-gradient(110deg,var(--accent),#5573e8);color:white;font-weight:750;box-shadow:0 10px 30px #536fe044;transition:transform .2s,filter .2s}.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}.btn.secondary{background:#ffffff0b;border:1px solid var(--line);box-shadow:none;color:var(--text)}
+.hero{padding:94px 0 80px;display:grid;grid-template-columns:1.05fr .95fr;gap:54px;align-items:center}.eyebrow{display:inline-flex;gap:8px;align-items:center;padding:7px 12px;border:1px solid #6d8cff55;border-radius:99px;color:#b9c8ff;font-size:12px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}.dot{width:7px;height:7px;background:#48d6b0;border-radius:50%}h1{font-size:clamp(38px,5.3vw,64px);line-height:1.06;letter-spacing:-.045em;margin:22px 0}h1 span{background:linear-gradient(90deg,#9bb0ff,#55d6d1);-webkit-background-clip:text;background-clip:text;color:transparent}.lead{max-width:570px;color:var(--muted);font-size:18px}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 20px}.micro{font-size:12px;color:#8290aa}
+.demo{padding:13px;border:1px solid #ffffff20;border-radius:20px;background:linear-gradient(145deg,#182541,#0e172a);box-shadow:0 30px 90px #0008;transform:rotate(1deg)}.windowbar{display:flex;align-items:center;gap:6px;padding:5px 7px 13px;border-bottom:1px solid #ffffff14}.ball{width:8px;height:8px;border-radius:50%;background:#687b9e}.windowlabel{margin-left:auto;color:#8290aa;font-size:10px}.mock{display:grid;grid-template-columns: .8fr 1.2fr;gap:10px;padding-top:12px;min-height:290px}.mockchat,.mockpage{border:1px solid #ffffff12;border-radius:12px;padding:13px;background:#0b1426}.mocktag{font-size:10px;color:#8da5ff;font-weight:700;margin-bottom:12px}.bubble{padding:10px;border-radius:10px;background:#202e4a;color:#cbd6ef;font-size:11px;line-height:1.5}.bubble.ai{margin-top:9px;background:#172b3b}.mockpage{background:#f4f7fc;color:#1b2941;display:flex;flex-direction:column;gap:9px}.mocknav{height:10px;width:75%;background:#dce4f2;border-radius:8px}.mockhero{height:74px;border-radius:9px;background:linear-gradient(120deg,#5b78eb,#41c5c2)}.mockline{height:7px;border-radius:8px;background:#dce4f2}.mockline.short{width:60%}.mockcards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.mockcards i{height:55px;border-radius:7px;background:#e1e8f4}
+section{padding:68px 0}.section-head{text-align:center;max-width:700px;margin:0 auto 34px}.section-head h2{font-size:clamp(28px,3.5vw,40px);line-height:1.15;margin:0 0 12px;letter-spacing:-.03em}.section-head p{margin:0;color:var(--muted)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.feature{padding:23px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#141f37,#10182a)}.feature-icon{font-size:24px}.feature h3{margin:13px 0 7px;font-size:17px}.feature p{margin:0;color:var(--muted);font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:step}.step{padding:22px;border-left:2px solid #526fe0;background:#ffffff06;border-radius:0 14px 14px 0}.step b{display:block;color:#9eb0ff;font-size:13px;margin-bottom:8px}.step p{margin:0;color:var(--muted);font-size:14px}
+.cta{padding:42px;border:1px solid #6d8cff55;border-radius:22px;background:radial-gradient(ellipse at 90% 10%,#304b8b88,transparent 50%),#141f37;text-align:center}.cta h2{font-size:clamp(27px,4vw,40px);line-height:1.15;margin:0 0 12px}.cta p{color:var(--muted);margin:0 auto 23px;max-width:620px}
+footer{padding:28px 0;border-top:1px solid #ffffff14;color:#8290aa;font-size:12px}.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding:65px 0 50px;gap:35px}.demo{max-width:580px;width:100%;margin:auto}.features{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:1fr}.navlinks{gap:14px}.navlinks a:not(.btn){display:none}}
+@media(max-width:520px){.wrap{width:min(100% - 28px,1120px)}header{height:66px}.brand{font-size:16px}.navlinks .btn{padding:10px 12px;font-size:12px}.hero{padding-top:48px}h1{font-size:42px}.lead{font-size:16px}.mock{min-height:245px;grid-template-columns:.9fr 1.1fr}.mockchat,.mockpage{padding:9px}.bubble{font-size:10px;padding:8px}.features{grid-template-columns:1fr}.feature{padding:19px}.cta{padding:30px 18px}section{padding:50px 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="brand" href="#"><span class="mark">⚡</span>AI Builder Pro</a>
+<nav class="navlinks"><a href="#features">Возможности</a><a href="#how">Как это работает</a><a class="btn" href="https://feature-cloudflare-workers-a.ai-builder-pro-test.pages.dev/">Открыть конструктор ↗</a></nav>
+</div></header>
+<main>
+<div class="wrap hero">
+<div>
+<div class="eyebrow"><span class="dot"></span> Идея → готовая веб-страница</div>
+<h1>Создавайте сайты с помощью <span>искусственного интеллекта</span></h1>
+<p class="lead">Опишите словами, что хотите получить. AI Builder Pro поможет создать веб-страницу, покажет результат и позволит доработать и скачать готовый HTML-файл.</p>
+<div class="actions"><a class="btn" href="https://feature-cloudflare-workers-a.ai-builder-pro-test.pages.dev/">Попробовать бесплатно ↗</a><a class="btn secondary" href="#how">Как это работает</a></div>
+<div class="micro">Тестовая версия продукта · Установка не требуется</div>
+</div>
+<div class="demo" aria-label="Иллюстрация интерфейса AI Builder Pro">
+<div class="windowbar"><i class="ball"></i><i class="ball"></i><i class="ball"></i><span class="windowlabel">AI BUILDER PRO · LIVE PREVIEW</span></div>
+<div class="mock"><div class="mockchat"><div class="mocktag">ВАШ ЗАПРОС</div><div class="bubble">Создай современный сайт для моей студии дизайна с услугами и контактами.</div><div class="bubble ai">Готово! Создаю адаптивную страницу. Вы можете посмотреть результат и внести изменения.</div></div><div class="mockpage"><div class="mocknav"></div><div class="mockhero"></div><div class="mockline"></div><div class="mockline short"></div><div class="mockcards"><i></i><i></i><i></i></div></div></div>
+</div>
+</div>
+<section id="features"><div class="wrap"><div class="section-head"><h2>От запроса до результата — в одном окне</h2><p>Основные инструменты для создания и редактирования веб-проектов без необходимости начинать с пустого файла.</p></div>
+<div class="features">
+<article class="feature"><div class="feature-icon">✍️</div><h3>Создание по описанию</h3><p>Опишите сайт или интерфейс обычными словами — AI подготовит HTML, CSS и JavaScript.</p></article>
+<article class="feature"><div class="feature-icon">👁️</div><h3>Мгновенный предпросмотр</h3><p>Смотрите, как выглядит результат, прямо внутри приложения.</p></article>
+<article class="feature"><div class="feature-icon">🎨</div><h3>Доработка и редактирование</h3><p>Попросите AI внести изменения или откройте код для ручной правки.</p></article>
+<article class="feature"><div class="feature-icon">💾</div><h3>Сохранение проектов</h3><p>Сохраняйте работу и возвращайтесь к своим проектам позже.</p></article>
+<article class="feature"><div class="feature-icon">⬇️</div><h3>Экспорт HTML</h3><p>Скачайте готовую страницу одним файлом и откройте её в браузере.</p></article>
+<article class="feature"><div class="feature-icon">📱</div><h3>Работа на разных экранах</h3><p>Интерфейс адаптирован для компьютеров, планшетов и смартфонов.</p></article>
+</div></div></section>
+<section id="how"><div class="wrap"><div class="section-head"><h2>Начать просто</h2><p>Не нужно настраивать сложную среду разработки, чтобы попробовать создать первую страницу.</p></div>
+<div class="steps"><div class="step"><b>01 · Опишите</b><p>Напишите, какой сайт или веб-интерфейс вам нужен. Можно приложить изображение или файл.</p></div><div class="step"><b>02 · Проверьте</b><p>Посмотрите результат в предпросмотре, попросите AI улучшить его или внесите правки самостоятельно.</p></div><div class="step"><b>03 · Скачайте</b><p>Сохраните проект и скачайте HTML-файл, чтобы открыть его в браузере или продолжить работу.</p></div></div>
+</div></section>
+<section><div class="wrap"><div class="cta"><h2>Ваша идея может стать сайтом уже сегодня</h2><p>Откройте тестовую версию AI Builder Pro и создайте свой первый веб-проект.</p><a class="btn" href="https://feature-cloudflare-workers-a.ai-builder-pro-test.pages.dev/">Перейти к AI Builder Pro ↗</a></div></div></section>
+</main>
+<footer><div class="wrap foot"><span>© 2026 AI Builder Pro</span><span>Создано для тех, кто хочет превращать идеи в работающие веб-проекты.</span><a href="https://github.com/IgorEfimof/AI-Builder">Исходный код на GitHub</a></div></footer>
+</body></html>
