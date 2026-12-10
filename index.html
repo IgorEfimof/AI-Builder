@@ -858,6 +858,7 @@
                 <input type="password" class="modal-input" id="openrouterKeyInput" placeholder="Введите ключ (sk-or-...)">
                 <button class="modal-btn" onclick="saveProviderKey('openrouter')">💾 Сохранить OpenRouter</button>
                 <button class="test-btn" onclick="testConnection('openrouter')">🔍 Проверить OpenRouter</button>
+                <button class="modal-btn" type="button" onclick="clearProviderKey('openrouter')">Удалить сохранённый ключ</button>
             </div>
 
             
@@ -885,6 +886,7 @@
     <button class="test-btn" onclick="testConnection('zai')">
         🔍 Проверить подключение Z.ai
     </button>
+    <button class="modal-btn" type="button" onclick="clearProviderKey('zai')">Удалить токен Worker</button>
 </div>
 
 
@@ -893,6 +895,7 @@
                 <input type="password" class="modal-input" id="cloudflareKeyInput" placeholder="Токен доступа к Worker" autocomplete="off">
                 <button class="modal-btn" onclick="saveProviderKey('cloudflare')">💾 Сохранить Cloudflare AI</button>
                 <button class="test-btn" onclick="testConnection('cloudflare')">🔍 Проверить Cloudflare AI</button>
+                <button class="modal-btn" type="button" onclick="clearProviderKey('cloudflare')">Удалить токен Worker</button>
             </div>
 
             <!-- Ollama Section -->
@@ -904,6 +907,7 @@
                 <input type="password" class="modal-input" id="ollamaKeyInput" placeholder="Введите ключ Ollama">
                 <button class="modal-btn" onclick="saveProviderKey('ollama')">💾 Сохранить Ollama</button>
                 <button class="test-btn" onclick="testConnection('ollama')">🔍 Проверить Ollama</button>
+                <button class="modal-btn" type="button" onclick="clearProviderKey('ollama')">Удалить сохранённый ключ</button>
             </div>
         </div>
     </div>
@@ -1734,6 +1738,33 @@ function saveProviderKey(provider) {
     );
 }
         
+function clearProviderKey(provider) {
+    const storageKey = {
+        openrouter: ['local', 'openrouter_api_key'],
+        ollama: ['local', 'ollama_api_key'],
+        zai: ['session', 'zai_proxy_token'],
+        cloudflare: ['session', 'cloudflare_ai_worker_token']
+    }[provider];
+
+    if (!storageKey) return;
+
+    const [storageType, key] = storageKey;
+    (storageType === 'session' ? sessionStorage : localStorage).removeItem(key);
+
+    const inputId = {
+        openrouter: 'openrouterKeyInput',
+        ollama: 'ollamaKeyInput',
+        zai: 'zaiKeyInput',
+        cloudflare: 'cloudflareKeyInput'
+    }[provider];
+
+    const input = document.getElementById(inputId);
+    if (input) input.value = '';
+    if (provider === 'openrouter') cachedKeyInfo = null;
+
+    showToast('Сохранённый ключ удалён из этого браузера', 'success');
+}
+
 function getApiKey(provider) {
     if (provider === 'ollama') {
         return (localStorage.getItem('ollama_api_key') || '').trim();
