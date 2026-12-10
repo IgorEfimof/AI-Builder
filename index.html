@@ -865,9 +865,7 @@
 <!-- Z.ai Section -->
 <div class="provider-section" id="zaiSection">
     <div class="modal-subtitle">
-        Режим BYOK: используйте собственный API-ключ Z.ai. Запросы оплачиваются вашим аккаунтом Z.ai. Ключ передаётся через защищённый HTTPS Worker-посредник, не сохраняется на сервере и хранится только в sessionStorage текущего сеанса. Получить ключ: <a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener noreferrer">Z.ai API Keys</a>.
-        <br>
-        <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Открыть Cloudflare</a>
+        Режим BYOK: используйте собственный API-ключ Z.ai. Запросы оплачиваются вашим аккаунтом Z.ai. Ключ передаётся через HTTPS Worker-посредник, не сохраняется на сервере и хранится только в sessionStorage текущего сеанса. Worker должен быть развёрнут владельцем приложения. Получить ключ: <a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener noreferrer">Z.ai API Keys</a>.
     </div>
 
     <input
@@ -1766,6 +1764,11 @@ function clearProviderKey(provider) {
 }
 
 function getApiKey(provider) {
+    if (provider === 'zai') {
+        // Remove the obsolete shared Worker-token entry; it is not a Z.ai API key.
+        sessionStorage.removeItem('zai_proxy_token');
+        localStorage.removeItem('zai_proxy_token');
+    }
     const key = {
         openrouter: 'openrouter_api_key',
         ollama: 'ollama_api_key',
