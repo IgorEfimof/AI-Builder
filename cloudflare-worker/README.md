@@ -50,7 +50,7 @@ The Worker:
 
 **Important:** The shared `APP_ACCESS_TOKEN` is an interim access gate, not individual customer authentication: a user who can use the browser app can inspect and reuse that token. Do not treat this setup as ready for unrestricted public or paid customer access. Individual accounts, server-verified customer entitlements, and per-customer quotas are a separate next stage.
 
-The Worker only permits `@cf/zai-org/glm-4.7-flash`; it rejects other model IDs. Workers AI usage is subject to Cloudflare's current allowance, pricing, and model availability. Check Cloudflare's current pricing before enabling paid usage.
+The Worker only permits `@cf/google/gemma-4-26b-a4b-it`; it rejects other model IDs. Workers AI usage is subject to Cloudflare's current allowance, pricing, and model availability. Check Cloudflare's current pricing before enabling paid usage.
 
 ## Important
 

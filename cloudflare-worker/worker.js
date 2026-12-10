@@ -4,7 +4,7 @@
  * Required Worker secrets: CF_ACCOUNT_ID, CF_API_TOKEN, APP_ACCESS_TOKEN.
  * Recommended Cloudflare binding: AI_RATE_LIMITER (10 requests per 60 seconds).
  */
-const MODEL_ALLOWLIST = new Set(["@cf/zai-org/glm-4.7-flash"]);
+const MODEL_ALLOWLIST = new Set(["@cf/google/gemma-4-26b-a4b-it"]);
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_MESSAGES = 40;
 const MAX_OUTPUT_TOKENS = 4096;
@@ -67,7 +67,7 @@ export default {
       return json({ error: { message: "Request is too large. Maximum size is 256 KB." } }, 413);
     }
 
-    const model = body?.model || "@cf/zai-org/glm-4.7-flash";
+    const model = body?.model || "@cf/google/gemma-4-26b-a4b-it";
     if (!MODEL_ALLOWLIST.has(model)) {
       return json({ error: { message: "This model is not enabled on this Worker." } }, 400);
     }
