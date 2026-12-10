@@ -11,7 +11,12 @@ This Worker connects AI Builder Pro to Cloudflare Workers AI without exposing th
    - `CF_ACCOUNT_ID` — the Account ID shown on the Workers AI REST API page.
    - `CF_API_TOKEN` — the Workers AI API token created for this account.
    - `APP_ACCESS_TOKEN` — a separate long random password you create. Do not reuse the Cloudflare API token.
-5. Save and redeploy if Cloudflare requests it.
+5. Under the Worker **Settings → Bindings**, add a **Rate Limiting** binding:
+   - Variable name: `AI_RATE_LIMITER`
+   - Limit: `10` requests
+   - Period: `60` seconds
+   - Use a unique namespace identifier if Cloudflare asks for one.
+6. Save and deploy the Worker.
 
 The expected Worker URL for this account is:
 `https://ai-builder-cloudflare.rromanov2023.workers.dev`
@@ -23,11 +28,22 @@ The expected Worker URL for this account is:
 3. Enter the same `APP_ACCESS_TOKEN` value you saved as a Worker secret.
 4. Save, then press **Check Cloudflare AI**.
 
-The Cloudflare API token and Account ID are never entered into the app. The Worker only permits `@cf/zai-org/glm-4.7-flash`; it rejects other model IDs. Cloudflare's Workers AI Free plan includes a shared allowance of 10,000 Neurons per day. GLM-4.7 Flash is available on the Free plan within that allowance; once the daily allowance is exhausted, requests stop until the reset. On the Paid plan, usage above the included allowance is billed at Cloudflare's published rate (currently $0.011 per 1,000 Neurons). The model's published token-equivalent rates are $0.060 per million input tokens and $0.400 per million output tokens. Check the current pricing before relying on these figures.
+## Request protections
+
+The Worker now:
+- Rejects request bodies larger than 256 KB.
+- Accepts at most 40 messages per request.
+- Caps generated output at 4,096 tokens.
+- Clamps temperature to the supported range.
+- Applies a 10-requests-per-minute per-IP limit when the `AI_RATE_LIMITER` binding is configured.
+- Keeps the Cloudflare API token and Account ID on the server.
+
+**Important:** Until the `AI_RATE_LIMITER` binding is configured in Cloudflare, the per-IP request limit is not active. The size and token caps still apply. The shared `APP_ACCESS_TOKEN` is an interim access gate, not individual customer authentication: a user who can use the browser app can inspect and reuse that token. Do not treat this setup as ready for unrestricted public or paid customer access. Individual accounts, server-verified customer entitlements, and per-customer quotas are a separate next stage.
+
+The Worker only permits `@cf/zai-org/glm-4.7-flash`; it rejects other model IDs. Workers AI usage is subject to Cloudflare's current allowance, pricing, and model availability. Check Cloudflare's current pricing before enabling paid usage.
 
 ## Important
 
-- Do not commit any secret values to GitHub.
-- Do not use the Cloudflare API token as the app access token.
-- Workers AI usage is subject to Cloudflare's current free allocation and model availability. Requests can stop when the free daily allocation is exhausted.
+- Never commit secret values to GitHub.
+- Never use the Cloudflare API token as the app access token.
 - This Worker does not alter the existing OpenRouter, Ollama, or Z.ai endpoints.
