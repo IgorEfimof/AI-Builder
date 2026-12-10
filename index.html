@@ -865,8 +865,7 @@
 <!-- Z.ai Section -->
 <div class="provider-section" id="zaiSection">
     <div class="modal-subtitle">
-        Дополнительный режим через Worker, настроенный владельцем AI Builder Pro.<br>
-        Здесь вводится токен доступа к Worker, а не ваш API-ключ Z.ai. Использование зависит от настроек и лимитов этого Worker; это пока не независимый BYOK-режим.
+        Режим BYOK: используйте собственный API-ключ Z.ai. Запросы оплачиваются вашим аккаунтом Z.ai. Ключ передаётся через защищённый HTTPS Worker-посредник, не сохраняется на сервере и хранится только в sessionStorage текущего сеанса. Получить ключ: <a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener noreferrer">Z.ai API Keys</a>.
         <br>
         <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Открыть Cloudflare</a>
     </div>
@@ -875,12 +874,12 @@
         type="password"
         class="modal-input"
         id="zaiKeyInput"
-        placeholder="Токен доступа к Cloudflare Worker"
+        placeholder="Ваш API-ключ Z.ai"
         autocomplete="off"
     >
 
     <button class="modal-btn" onclick="saveProviderKey('zai')">
-        💾 Сохранить токен Worker
+        💾 Сохранить API-ключ Z.ai
     </button>
 
     <button class="test-btn" onclick="testConnection('zai')">
@@ -995,7 +994,7 @@
         const CLOUDFLARE_WORKER_URL = 'https://my-proxy-3.rromanov2023.workers.dev';
 
 // Отдельный Worker для Z.ai (GLM)
-const ZAI_WORKER_URL = 'https://ai-builder-zai.rromanov2023.workers.dev';
+const ZAI_WORKER_URL = 'https://ai-builder-zai-byok.rromanov2023.workers.dev';
 const CLOUDFLARE_AI_WORKER_URL = 'https://ai-builder-cloudflare.rromanov2023.workers.dev';
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -1710,7 +1709,7 @@ function saveProviderKey(provider) {
         key = document.getElementById('zaiKeyInput').value.trim();
 
         if (!key) {
-            showToast('Введите токен Cloudflare Worker', 'error');
+            showToast('Введите API-ключ Z.ai', 'error');
             return;
         }
 
@@ -1799,7 +1798,7 @@ async function testConnection(provider) {
     if (!key) {
         showToast(
             provider === 'zai'
-                ? 'Сначала введите токен Cloudflare Worker'
+                ? 'Сначала введите API-ключ Z.ai'
                 : 'Сначала введите ключ',
             'error'
         );
@@ -1826,7 +1825,7 @@ async function testConnection(provider) {
         };
 
         if (provider === 'zai') {
-            headers['X-Proxy-Token'] = key;
+            headers['X-ZAI-API-Key'] = key;
         } else if (provider === 'cloudflare') {
             headers['X-App-Token'] = key;
         } else {
@@ -2698,7 +2697,7 @@ const requestHeaders = {
 };
 
 if (currentProvider === 'zai') {
-    requestHeaders['X-Proxy-Token'] = apiKey;
+    requestHeaders['X-ZAI-API-Key'] = apiKey;
 } else if (currentProvider === 'cloudflare') {
     requestHeaders['X-App-Token'] = apiKey;
 } else {
