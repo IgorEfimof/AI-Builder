@@ -25,6 +25,12 @@ This Worker connects AI Builder Pro to Cloudflare Workers AI without exposing th
 The expected Worker URL for this account is:
 `https://ai-builder-cloudflare.rromanov2023.workers.dev`
 
+## Режим использования
+
+Этот Worker — дополнительный облачный режим AI Builder Pro, а не BYOK-подключение клиента. Запросы выполняются с использованием Cloudflare-аккаунта, на котором развернут Worker, и расходуют доступные ему лимиты/ресурсы. Токен `APP_ACCESS_TOKEN` — только общий пропуск к этому Worker; он не является индивидуальной лицензией или системой учёта клиентов.
+
+Если продукт распространяется как приложение с собственными ключами пользователей, не требуйте этот Worker для работы с OpenRouter или другими независимыми BYOK-подключениями.
+
 ## AI Builder Pro setup
 
 1. Open AI Builder Pro after the updated Worker is deployed.
