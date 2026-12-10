@@ -1634,8 +1634,8 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
         // ===== API КЛЮЧИ =====
         function showApiKeyModal() {
-            document.getElementById('openrouterKeyInput').value = localStorage.getItem('openrouter_api_key') || '';
-            document.getElementById('ollamaKeyInput').value = localStorage.getItem('ollama_api_key') || '';
+            document.getElementById('openrouterKeyInput').value = getApiKey('openrouter');
+            document.getElementById('ollamaKeyInput').value = getApiKey('ollama');
             document.getElementById('zaiKeyInput').value = sessionStorage.getItem('zai_proxy_token') || '';
             document.getElementById('cloudflareKeyInput').value = sessionStorage.getItem('cloudflare_ai_worker_token') || '';
             apiKeyModal.classList.add('show');
@@ -1698,7 +1698,7 @@ function saveProviderKey(provider) {
             return;
         }
 
-        localStorage.setItem('openrouter_api_key', key);
+        sessionStorage.setItem('openrouter_api_key', key);
         cachedKeyInfo = null;
 
     } else if (provider === 'cloudflare') {
@@ -1724,7 +1724,7 @@ function saveProviderKey(provider) {
             return;
         }
 
-        localStorage.setItem('ollama_api_key', key);
+        sessionStorage.setItem('ollama_api_key', key);
     }
 
     currentProvider = provider;
@@ -1739,17 +1739,18 @@ function saveProviderKey(provider) {
 }
         
 function clearProviderKey(provider) {
-    const storageKey = {
-        openrouter: ['local', 'openrouter_api_key'],
-        ollama: ['local', 'ollama_api_key'],
-        zai: ['session', 'zai_proxy_token'],
-        cloudflare: ['session', 'cloudflare_ai_worker_token']
+    const keys = {
+        openrouter: ['openrouter_api_key'],
+        ollama: ['ollama_api_key'],
+        zai: ['zai_proxy_token'],
+        cloudflare: ['cloudflare_ai_worker_token']
     }[provider];
 
-    if (!storageKey) return;
-
-    const [storageType, key] = storageKey;
-    (storageType === 'session' ? sessionStorage : localStorage).removeItem(key);
+    if (!keys) return;
+    keys.forEach(key => {
+        sessionStorage.removeItem(key);
+        localStorage.removeItem(key);
+    });
 
     const inputId = {
         openrouter: 'openrouterKeyInput',
@@ -1766,20 +1767,27 @@ function clearProviderKey(provider) {
 }
 
 function getApiKey(provider) {
-    if (provider === 'ollama') {
-        return (localStorage.getItem('ollama_api_key') || '').trim();
+    const key = {
+        openrouter: 'openrouter_api_key',
+        ollama: 'ollama_api_key',
+        zai: 'zai_proxy_token',
+        cloudflare: 'cloudflare_ai_worker_token'
+    }[provider];
+
+    if (!key) return '';
+
+    // Однократный перенос старых ключей из localStorage в sessionStorage.
+    let value = sessionStorage.getItem(key) || '';
+    if (!value) {
+        value = localStorage.getItem(key) || '';
+        if (value) {
+            sessionStorage.setItem(key, value);
+            localStorage.removeItem(key);
+        }
     }
 
-    if (provider === 'zai') {
-        return (sessionStorage.getItem('zai_proxy_token') || '').trim();
-    }
-    if (provider === 'cloudflare') {
-        return (sessionStorage.getItem('cloudflare_ai_worker_token') || '').trim();
-    }
-
-    return (localStorage.getItem('openrouter_api_key') || '').trim();
+    return value.trim();
 }
-
 
         apiKeyModal.addEventListener('click', e => { if (e.target === apiKeyModal) apiKeyModal.classList.remove('show'); });
 
