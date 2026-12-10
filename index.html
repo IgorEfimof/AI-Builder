@@ -839,6 +839,9 @@
         <div class="modal-content">
             <div class="modal-title">🔑 API Ключи</div>
             
+            <div class="modal-subtitle" style="margin-bottom: 14px;">
+                <strong>Основной режим — ваши API-ключи (BYOK).</strong> Вы используете собственный аккаунт AI-провайдера и оплачиваете его услуги напрямую. Ключи сохраняются в хранилище этого браузера: OpenRouter и Ollama — до очистки данных браузера, токены Worker — до завершения сессии. Это не зашифрованное хранилище паролей: используйте только доверенное устройство и не передавайте профиль браузера другим людям.
+            </div>
             <div class="provider-tabs">
                 <button class="provider-tab active" data-provider="openrouter" onclick="switchProviderTab('openrouter', this)">OpenRouter</button>
                 <button class="provider-tab" data-provider="ollama" onclick="switchProviderTab('ollama', this)">Ollama Cloud</button>
@@ -849,8 +852,8 @@
             <!-- OpenRouter Section -->
             <div class="provider-section active" id="openrouterSection">
                 <div class="modal-subtitle">
-                    Получите ключ на <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a><br>
-                    Войдите → Create Key → скопируйте
+                    Получите собственный ключ на <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/keys</a><br>
+                    Войдите → Create Key → скопируйте. Запросы отправляются напрямую в OpenRouter; расходы списываются с вашего аккаунта. Ключ хранится в этом браузере.
                 </div>
                 <input type="password" class="modal-input" id="openrouterKeyInput" placeholder="Введите ключ (sk-or-...)">
                 <button class="modal-btn" onclick="saveProviderKey('openrouter')">💾 Сохранить OpenRouter</button>
@@ -861,9 +864,8 @@
 <!-- Z.ai Section -->
 <div class="provider-section" id="zaiSection">
     <div class="modal-subtitle">
-        Подключение Z.ai (GLM) через ваш Cloudflare Worker.<br>
-        API-ключ Z.ai хранится только в секретах Cloudflare.<br>
-        Здесь вводится токен доступа к Worker, а не API-ключ Z.ai.
+        Дополнительный режим через Worker, настроенный владельцем AI Builder Pro.<br>
+        Здесь вводится токен доступа к Worker, а не ваш API-ключ Z.ai. Использование зависит от настроек и лимитов этого Worker; это пока не независимый BYOK-режим.
         <br>
         <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Открыть Cloudflare</a>
     </div>
@@ -887,7 +889,7 @@
 
 
             <div class="provider-section" id="cloudflareSection">
-                <div class="modal-subtitle">Cloudflare Workers AI — GLM-4.7 Flash. Введите токен доступа к Worker. На бесплатном тарифе действует общий лимит 10 000 Neurons в сутки; после его исчерпания запросы остановятся до сброса лимита. На платном тарифе превышение оплачивается.</div>
+                <div class="modal-subtitle">Дополнительный облачный режим AI Builder Pro — GLM-4.7 Flash через Worker владельца приложения. Введите токен доступа к Worker, а не Cloudflare API key. Запросы используют ресурсы Cloudflare-аккаунта, на котором развернут Worker; действуют его лимиты и условия тарифа. Это не BYOK.</div>
                 <input type="password" class="modal-input" id="cloudflareKeyInput" placeholder="Токен доступа к Worker" autocomplete="off">
                 <button class="modal-btn" onclick="saveProviderKey('cloudflare')">💾 Сохранить Cloudflare AI</button>
                 <button class="test-btn" onclick="testConnection('cloudflare')">🔍 Проверить Cloudflare AI</button>
@@ -896,9 +898,8 @@
             <!-- Ollama Section -->
             <div class="provider-section" id="ollamaSection">
                 <div class="modal-subtitle">
-                    Получите ключ на <a href="https://ollama.com/settings/keys" target="_blank">ollama.com/settings/keys</a><br>
-                    Создайте API Key и скопируйте его.<br>
-                    <strong>⚠️ Внимание:</strong> Ключ хранится в браузере. Используйте только для личного пользования.
+                    Получите собственный ключ на <a href="https://ollama.com/settings/keys" target="_blank" rel="noopener noreferrer">ollama.com/settings/keys</a><br>
+                    Создайте API Key и скопируйте его. Ключ хранится в этом браузере и передаётся через промежуточный Worker для обращения к Ollama. Используйте только доверенное устройство; не публикуйте ключ и не передавайте профиль браузера.
                 </div>
                 <input type="password" class="modal-input" id="ollamaKeyInput" placeholder="Введите ключ Ollama">
                 <button class="modal-btn" onclick="saveProviderKey('ollama')">💾 Сохранить Ollama</button>
