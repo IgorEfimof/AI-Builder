@@ -885,7 +885,7 @@
     <button class="test-btn" onclick="testConnection('zai')">
         🔍 Проверить подключение Z.ai
     </button>
-    <button class="modal-btn" type="button" onclick="clearProviderKey('zai')">Удалить токен Worker</button>
+    <button class="modal-btn" type="button" onclick="clearProviderKey('zai')">Удалить API-ключ Z.ai</button>
 </div>
 
 
@@ -1635,7 +1635,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         function showApiKeyModal() {
             document.getElementById('openrouterKeyInput').value = getApiKey('openrouter');
             document.getElementById('ollamaKeyInput').value = getApiKey('ollama');
-            document.getElementById('zaiKeyInput').value = sessionStorage.getItem('zai_proxy_token') || '';
+            document.getElementById('zaiKeyInput').value = sessionStorage.getItem('zai_api_key') || '';
             document.getElementById('cloudflareKeyInput').value = sessionStorage.getItem('cloudflare_ai_worker_token') || '';
             apiKeyModal.classList.add('show');
             const activeTab = document.querySelector('.provider-tab[data-provider="' + currentProvider + '"]');
@@ -1713,7 +1713,7 @@ function saveProviderKey(provider) {
             return;
         }
 
-        sessionStorage.setItem('zai_proxy_token', key);
+        sessionStorage.setItem('zai_api_key', key);
 
     } else {
         key = document.getElementById('ollamaKeyInput').value.trim();
@@ -1741,7 +1741,7 @@ function clearProviderKey(provider) {
     const keys = {
         openrouter: ['openrouter_api_key'],
         ollama: ['ollama_api_key'],
-        zai: ['zai_proxy_token'],
+        zai: ['zai_api_key'],
         cloudflare: ['cloudflare_ai_worker_token']
     }[provider];
 
@@ -1769,7 +1769,7 @@ function getApiKey(provider) {
     const key = {
         openrouter: 'openrouter_api_key',
         ollama: 'ollama_api_key',
-        zai: 'zai_proxy_token',
+        zai: 'zai_api_key',
         cloudflare: 'cloudflare_ai_worker_token'
     }[provider];
 
