@@ -1653,7 +1653,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
         function updateModelList(provider) {
             if (provider === 'cloudflare') {
-                modelSelect.innerHTML = '<option value="@cf/google/gemma-4-26b-a4b-it">GLM-4.7 Flash (Cloudflare Workers AI)</option>';
+                modelSelect.innerHTML = '<option value="@cf/google/gemma-4-26b-a4b-it">Gemma 4 (Cloudflare Workers AI)</option>';
             } else if (provider === 'zai') {
                 modelSelect.innerHTML = `
                     <option value="glm-4.7-flash">GLM-4.7 Flash (попробовать первым)</option>
