@@ -1848,10 +1848,16 @@ async function testConnection(provider) {
         });
 
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
+            const responseText = await response.text();
+            let errorData = {};
+            try {
+                errorData = JSON.parse(responseText);
+            } catch (_) {}
+
             const detail =
                 errorData.error?.message ||
                 errorData.message ||
+                responseText.slice(0, 500) ||
                 response.statusText ||
                 'Нет подробностей';
 
