@@ -1,14 +1,13 @@
 /**
  * AI Builder Pro — Cloudflare Workers AI proxy
  *
- * Required Worker secrets:
- *   CF_ACCOUNT_ID
- *   CF_API_TOKEN
- *   APP_ACCESS_TOKEN
- *
- * Keep all three values in Cloudflare Worker secrets. Never commit them.
+ * Required Worker secrets: CF_ACCOUNT_ID, CF_API_TOKEN, APP_ACCESS_TOKEN.
+ * Recommended Cloudflare binding: AI_RATE_LIMITER (10 requests per 60 seconds).
  */
 const MODEL_ALLOWLIST = new Set(["@cf/zai-org/glm-4.7-flash"]);
+const MAX_BODY_BYTES = 256 * 1024;
+const MAX_MESSAGES = 40;
+const MAX_OUTPUT_TOKENS = 4096;
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -16,10 +15,10 @@ const CORS_HEADERS = {
   "Access-Control-Max-Age": "86400"
 };
 
-function json(data, status = 200) {
+function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS }
+    headers: { "Content-Type": "application/json; charset=utf-8", ...CORS_HEADERS, ...extraHeaders }
   });
 }
 
@@ -28,19 +27,34 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
-
     if (request.method !== "POST") {
       return json({ error: { message: "Use POST /v1/chat/completions" } }, 405);
     }
-
     if (!env.CF_ACCOUNT_ID || !env.CF_API_TOKEN || !env.APP_ACCESS_TOKEN) {
       return json({ error: { message: "Worker is missing required secrets." } }, 500);
     }
 
     const suppliedToken = request.headers.get("X-App-Token") || "";
-    if (suppliedToken.length !== env.APP_ACCESS_TOKEN.length ||
-        suppliedToken !== env.APP_ACCESS_TOKEN) {
+    if (suppliedToken.length !== env.APP_ACCESS_TOKEN.length || suppliedToken !== env.APP_ACCESS_TOKEN) {
       return json({ error: { message: "Unauthorized: invalid app access token." } }, 401);
+    }
+
+    // Configure this native Cloudflare binding before public/commercial use.
+    if (env.AI_RATE_LIMITER) {
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.AI_RATE_LIMITER.limit({ key: `ip:${clientIp}` });
+      if (!success) {
+        return json(
+          { error: { message: "Too many requests. Please wait one minute and try again.", type: "rate_limit_exceeded" } },
+          429,
+          { "Retry-After": "60" }
+        );
+      }
+    }
+
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (contentLength > MAX_BODY_BYTES) {
+      return json({ error: { message: "Request is too large. Maximum size is 256 KB." } }, 413);
     }
 
     let body;
@@ -49,19 +63,29 @@ export default {
     } catch {
       return json({ error: { message: "Request body must be valid JSON." } }, 400);
     }
+    if (JSON.stringify(body).length > MAX_BODY_BYTES) {
+      return json({ error: { message: "Request is too large. Maximum size is 256 KB." } }, 413);
+    }
 
     const model = body?.model || "@cf/zai-org/glm-4.7-flash";
     if (!MODEL_ALLOWLIST.has(model)) {
       return json({ error: { message: "This model is not enabled on this Worker." } }, 400);
     }
-    if (!Array.isArray(body?.messages) || body.messages.length === 0) {
-      return json({ error: { message: "messages must be a non-empty array." } }, 400);
+    if (!Array.isArray(body?.messages) || body.messages.length < 1 || body.messages.length > MAX_MESSAGES) {
+      return json({ error: { message: "messages must contain between 1 and 40 items." } }, 400);
     }
+
+    const requestedTokens = Number(body.max_tokens);
+    const maxTokens = Number.isFinite(requestedTokens) && requestedTokens > 0
+      ? Math.min(Math.floor(requestedTokens), MAX_OUTPUT_TOKENS)
+      : 2048;
+    const temperature = typeof body.temperature === "number"
+      ? Math.max(0, Math.min(body.temperature, 2))
+      : 0.3;
 
     const upstreamUrl = `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/ai/v1/chat/completions`;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort("upstream_timeout"), 90000);
-
     try {
       const upstream = await fetch(upstreamUrl, {
         method: "POST",
@@ -69,23 +93,13 @@ export default {
           "Authorization": `Bearer ${env.CF_API_TOKEN}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          model,
-          messages: body.messages,
-          temperature: typeof body.temperature === "number" ? body.temperature : 0.3,
-          max_tokens: Math.min(Number(body.max_tokens) || 2048, 8192),
-          stream: false
-        }),
+        body: JSON.stringify({ model, messages: body.messages, temperature, max_tokens: maxTokens, stream: false }),
         signal: controller.signal
       });
-
       const responseText = await upstream.text();
       return new Response(responseText, {
         status: upstream.status,
-        headers: {
-          "Content-Type": upstream.headers.get("Content-Type") || "application/json",
-          ...CORS_HEADERS
-        }
+        headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json", ...CORS_HEADERS }
       });
     } catch (error) {
       const timedOut = controller.signal.aborted;
