@@ -1778,13 +1778,12 @@ function getApiKey(provider) {
 
     // Однократный перенос старых ключей из localStorage в sessionStorage.
     let value = sessionStorage.getItem(key) || '';
-    if (!value) {
-        value = localStorage.getItem(key) || '';
-        if (value) {
-            sessionStorage.setItem(key, value);
-            localStorage.removeItem(key);
-        }
+    const legacyValue = localStorage.getItem(key) || '';
+    if (!value && legacyValue) {
+        value = legacyValue;
+        sessionStorage.setItem(key, value);
     }
+    if (legacyValue) localStorage.removeItem(key);
 
     return value.trim();
 }
