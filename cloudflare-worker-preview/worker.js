@@ -77,7 +77,7 @@ export default {
 
     const requested = Number(body.max_tokens);
     const maxTokens = Number.isFinite(requested) && requested > 0
-      ? Math.min(Math.floor(requested), 4096)
+      ? Math.max(1024, Math.min(Math.floor(requested), 4096))
       : 2048;
 
     const temperature = typeof body.temperature === "number"
@@ -98,21 +98,62 @@ export default {
         { rejectIfBusy: true }
       );
 
-      const content = result?.choices?.[0]?.message?.content ??
-        result?.response ??
-        result?.output_text;
+      const responsesText = Array.isArray(result?.output)
+        ? result.output
+            .filter(item => item?.type === "message")
+            .flatMap(item => Array.isArray(item.content) ? item.content : [])
+            .filter(part => part?.type === "output_text" || typeof part?.text === "string")
+            .map(part => part.text || "")
+            .join("\n")
+        : "";
 
-      if (typeof content !== "string" || !content.trim()) {
-        console.error("Workers AI returned an unexpected response", {
-          keys: result && typeof result === "object" ? Object.keys(result) : []
-        });
+      const message = result?.choices?.[0]?.message;
+      const finishReason = result?.choices?.[0]?.finish_reason;
+
+      if (finishReason === "length") {
         return json({
-          error: { message: "AI returned an empty or unsupported response.", type: "invalid_ai_response" }
+          error: {
+            message: "AI response was truncated. Please retry with a larger token limit.",
+            type: "incomplete_ai_response"
+          }
         }, 502);
       }
 
-      const completion = result?.choices?.[0]?.message
-        ? result
+      const content =
+        (typeof message?.content === "string" && message.content.trim() ? message.content : null) ??
+        (typeof result?.response === "string" && result.response.trim() ? result.response : null) ??
+        (typeof result?.output_text === "string" && result.output_text.trim() ? result.output_text : null) ??
+        (responsesText.trim() ? responsesText : null);
+
+      if (typeof content !== "string" || !content.trim()) {
+        console.error("Workers AI returned no final text", {
+          finishReason: finishReason || null,
+          hasReasoning: typeof message?.reasoning === "string" ||
+            typeof message?.reasoning_content === "string"
+        });
+        return json({
+          error: {
+            message: "AI did not return a final text response. Please retry.",
+            type: "invalid_ai_response"
+          }
+        }, 502);
+      }
+      const completion = Array.isArray(result?.choices) && result.choices.length
+        ? {
+            ...result,
+            choices: result.choices.map((choice, index) =>
+              index === 0
+                ? {
+                    ...choice,
+                    message: {
+                      ...(choice?.message || {}),
+                      role: "assistant",
+                      content
+                    }
+                  }
+                : choice
+            )
+          }
         : {
             object: "chat.completion",
             choices: [{
