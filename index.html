@@ -994,6 +994,7 @@
 // Отдельный Worker для Z.ai (GLM)
 const ZAI_WORKER_URL = 'https://ai-builder-zai-byok.rromanov2023.workers.dev';
 const CLOUDFLARE_AI_WORKER_URL = 'https://ai-builder-cloudflare.rromanov2023.workers.dev';
+const CLOUDFLARE_AI_PREVIEW_WORKER_URL = 'https://ai-builder-cloudflare-preview.rromanov2023.workers.dev';
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         const KEY_INFO_URL = 'https://openrouter.ai/api/v1/key';
@@ -1643,7 +1644,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
         function updateModelList(provider) {
             if (provider === 'cloudflare') {
-                modelSelect.innerHTML = '<option value="@cf/google/gemma-4-26b-a4b-it">Gemma 4 (Cloudflare Workers AI)</option>';
+                modelSelect.innerHTML = '<option value="@cf/openai/gpt-oss-20b">GPT-OSS-20B (Cloudflare Preview)</option>';
             } else if (provider === 'zai') {
                 modelSelect.innerHTML = `
                     <option value="glm-4.7-flash">GLM-4.7 Flash (попробовать первым)</option>
@@ -1809,9 +1810,9 @@ async function testConnection(provider) {
     btn.disabled = true;
 
     try {
-        const url = provider === 'ollama' ? CLOUDFLARE_WORKER_URL : provider === 'zai' ? ZAI_WORKER_URL : provider === 'cloudflare' ? CLOUDFLARE_AI_WORKER_URL : OPENROUTER_API_URL;
+        const url = provider === 'ollama' ? CLOUDFLARE_WORKER_URL : provider === 'zai' ? ZAI_WORKER_URL : provider === 'cloudflare' ? CLOUDFLARE_AI_PREVIEW_WORKER_URL : OPENROUTER_API_URL;
 
-        const model = provider === 'ollama' ? 'gemma4:31b' : provider === 'zai' ? 'glm-4.7-flash' : provider === 'cloudflare' ? '@cf/google/gemma-4-26b-a4b-it' : 'openrouter/free';
+        const model = provider === 'ollama' ? 'gemma4:31b' : provider === 'zai' ? 'glm-4.7-flash' : provider === 'cloudflare' ? '@cf/openai/gpt-oss-20b' : 'openrouter/free';
 
         const headers = {
             'Content-Type': 'application/json'
@@ -2696,7 +2697,7 @@ async function testConnection(provider) {
                 messages.push({ role: 'user', content: userContent });
 
                 
-const apiUrl = currentProvider === 'ollama' ? CLOUDFLARE_WORKER_URL : currentProvider === 'zai' ? ZAI_WORKER_URL : currentProvider === 'cloudflare' ? CLOUDFLARE_AI_WORKER_URL : OPENROUTER_API_URL;
+const apiUrl = currentProvider === 'ollama' ? CLOUDFLARE_WORKER_URL : currentProvider === 'zai' ? ZAI_WORKER_URL : currentProvider === 'cloudflare' ? CLOUDFLARE_AI_PREVIEW_WORKER_URL : OPENROUTER_API_URL;
 
 const requestHeaders = {
     'Content-Type': 'application/json'
