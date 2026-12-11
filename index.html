@@ -1064,7 +1064,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         let readyPrompts = [];
         try {
             const storedPrompts = JSON.parse(localStorage.getItem(PROMPTS_STORAGE_KEY) || 'null');
-            if (Array.isArray(storedPrompts)) readyPrompts = storedPrompts.filter(p => p && typeof p.id === 'string' && typeof p.text === 'string').slice(0, 10);
+            if (Array.isArray(storedPrompts)) readyPrompts = storedPrompts.filter(p => p && typeof p.id === 'string' && typeof p.text === 'string');
         } catch (e) { readyPrompts = []; }
         // Миграция прежнего одиночного промпта без потери пользовательского текста.
         if (!readyPrompts.length) {
@@ -1085,7 +1085,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
         function getSelectedPrompt() { return readyPrompts.find(p => p.id === selectedPromptId) || readyPrompts[0]; }
         function persistReadyPrompts() {
-            localStorage.setItem(PROMPTS_STORAGE_KEY, JSON.stringify(readyPrompts.slice(0, 10)));
+            localStorage.setItem(PROMPTS_STORAGE_KEY, JSON.stringify(readyPrompts));
             localStorage.setItem('ai_builder_selected_prompt_id', selectedPromptId);
             const selected = getSelectedPrompt();
             if (selected) localStorage.setItem('ai_builder_ready_prompt', selected.text);
@@ -1139,20 +1139,20 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
                 item.append(name, edit, choose);
                 promptLibraryList.appendChild(item);
             });
-            addPromptBtn.disabled = readyPrompts.length >= 10;
-            addPromptBtn.style.opacity = addPromptBtn.disabled ? '.5' : '1';
-            addPromptBtn.title = addPromptBtn.disabled ? 'Достигнут лимит — 10 промптов' : 'Создать новый промпт';
+            addPromptBtn.disabled = false;
+            addPromptBtn.style.opacity = '1';
+            addPromptBtn.title = 'Создать новый промпт';
         }
         function openPromptLibrary() {
             promptEditorViewMode = 'library';
             promptEditorView.style.display = 'none';
             promptLibraryView.style.display = '';
-            promptManagerTitle.textContent = '🗒️ Готовые промпты (' + readyPrompts.length + '/10)';
+            promptManagerTitle.textContent = '🗒️ Готовые промпты (' + readyPrompts.length + ')';
             renderPromptLibrary();
         }
         function refreshPromptEditorTitle() {
             promptManagerTitle.textContent = promptEditorViewMode === 'library'
-                ? '🗒️ Готовые промпты (' + readyPrompts.length + '/10)'
+                ? '🗒️ Готовые промпты (' + readyPrompts.length + ')'
                 : '📝 Редактирование промпта';
         }
         persistReadyPrompts();
@@ -1178,7 +1178,6 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         });
         backToPromptEditorBtn.addEventListener('click', showPromptEditor);
         addPromptBtn.addEventListener('click', () => {
-            if (readyPrompts.length >= 10) return;
             const newPrompt = { id: 'prompt-' + Date.now(), name: 'Новый промпт ' + (readyPrompts.length + 1), text: '' };
             readyPrompts.push(newPrompt);
             selectedPromptId = newPrompt.id;
@@ -2590,6 +2589,13 @@ async function testConnection(provider) {
             const model = modelSelect.value;
             const hasImages = pendingAttachments.some(a => a.type === 'image');
             const hasFiles = pendingAttachments.some(a => a.type === 'file');
+
+            // Автоматически выбираем режим разработки для запросов на создание приложений.
+            const buildRequestPattern = /(?:создай|сделай|разработай|сгенерируй|сверстай|построй|доработай|исправь|измени|добавь|реализуй|напиши)[\s\S]{0,80}(?:сайт|веб.?сайт|веб.?приложени|приложени|страниц|лендинг|код|программ|игр|бот|интерфейс|html|css|javascript|js|портфолио)|(?:сайт|приложени|страниц|лендинг|портфолио)[\s\S]{0,50}(?:создай|сделай|разработай|сгенерируй|напиши)|(?:create|build|develop|generate|implement|modify|fix)[\s\S]{0,80}(?:website|web.?app|application|page|landing|portfolio|code|interface)/i;
+            if (currentMode === 'chat' && buildRequestPattern.test(prompt)) {
+                setMode('developer');
+            }
+
             const isFreeModel = currentProvider === 'openrouter' && (model.includes(':free') || model === 'openrouter/free');
 
             if (isFreeModel) {
@@ -2718,33 +2724,84 @@ if (currentProvider === 'openrouter') {
     requestHeaders['X-Title'] = 'AI Builder Pro';
 }
 
-const response = await fetch(apiUrl, {
-    method: 'POST',
-    headers: requestHeaders,
-    body: JSON.stringify({
-        model: model,
-        messages: messages,
-        temperature: 0.3,
-        max_tokens: 8000
-    })
-});
+const MAX_GENERATION_PARTS = 12;
+                let rawText = '';
+                let requestMessages = messages;
+                let generationPart = 0;
 
-
-                if (!response.ok) {
-                    const errData = await response.json().catch(() => ({}));
-                    const errorMessage = errData.error?.message || response.statusText;
-                    
-                    if (response.status === 429) {
-                        throw new Error(`Лимит запросов исчерпан. ${errorMessage}. Попробуйте позже или смените модель.`);
-                    } else if (response.status === 402) {
-                        throw new Error(`Требуется оплата. ${errorMessage}. Проверьте баланс кредитов.`);
+                while (generationPart < MAX_GENERATION_PARTS) {
+                    // Пауза между частями, чтобы не превышать временный лимит Worker.
+                    if (generationPart > 0) {
+                        await new Promise(resolve => setTimeout(resolve, 6500));
                     }
-                    
-                    throw new Error(`HTTP ${response.status}: ${errorMessage}`);
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: requestHeaders,
+                        body: JSON.stringify({
+                            model: model,
+                            messages: requestMessages,
+                            temperature: 0.3,
+                            max_tokens: 8000
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        const errorMessage = errData.error?.message || response.statusText;
+
+                        if (response.status === 429) {
+                            throw new Error(`Лимит запросов исчерпан. ${errorMessage}. Попробуйте позже или смените модель.`);
+                        } else if (response.status === 402) {
+                            throw new Error(`Требуется оплата. ${errorMessage}. Проверьте баланс кредитов.`);
+                        }
+
+                        throw new Error(`HTTP ${response.status}: ${errorMessage}`);
+                    }
+
+                    const data = await response.json();
+                    const choice = data?.choices?.[0];
+
+                    if (!choice || !choice.message) {
+                        throw new Error('Провайдер вернул ответ в неизвестном формате. Код не изменён.');
+                    }
+
+                    const partText = choice.message.content || '';
+                    if (!partText.trim()) {
+                        throw new Error('Модель вернула пустую часть ответа. Неполный проект не сохранён.');
+                    }
+
+                    rawText += partText;
+                    generationPart++;
+
+                    // Обычный чат не требует сборки HTML.
+                    if (currentMode === 'chat') break;
+
+                    const hasHtmlStart = /<!doctype html|<html\b|<body\b/i.test(rawText);
+                    const hasHtmlEnd = /<\/html\s*>/i.test(rawText);
+
+                    if (hasHtmlEnd || !hasHtmlStart) break;
+
+                    if (generationPart >= MAX_GENERATION_PARTS) {
+                        throw new Error('Достигнут предел автоматической сборки (12 частей). Неполный проект не сохранён.');
+                    }
+
+                    requestMessages = messages.concat([
+                        { role: 'assistant', content: rawText },
+                        {
+                            role: 'user',
+                            content: 'Продолжи генерацию строго с того места, где закончился предыдущий ответ. Не повторяй уже выданный код и не начинай документ заново. Выводи только продолжение исходного HTML без пояснений и markdown-обёрток. Закончи документ корректным закрывающим тегом </html>.'
+                        }
+                    ]);
                 }
-                
-                const data = await response.json();
-                let rawText = data.choices[0].message.content || '';
+
+                if (currentMode !== 'chat' &&
+                    /<!doctype html|<html\b|<body\b/i.test(rawText) &&
+                    !/<\/html\s*>/i.test(rawText)) {
+                    throw new Error('HTML-документ не завершён. Неполный код не сохранён.');
+                }
+
+
 
                 if (currentMode === 'chat') {
                     if (isFreeModel) incrementFreeRequests();
@@ -2761,13 +2818,11 @@ const response = await fetch(apiUrl, {
                 
                 // УЛУЧШЕННЫЙ ПАРСЕР КОДА
                 // 1. Убираем markdown-обертки
-                const codeBlockRegex = /```(?:html|javascript|js|css)?\s*([\s\S]*?)```/i;
-                const match = rawCode.match(codeBlockRegex);
-                if (match && match[1]) {
-                    rawCode = match[1].trim();
-                } else {
-                    rawCode = rawCode.replace(/^```[a-z]*\n?/i, '').replace(/```$/i, '').trim();
-                }
+                // Удаляем все markdown-ограждения, а не только первый блок кода.
+                rawCode = rawCode
+                    .replace(/```[a-zA-Z0-9_-]*\s*/g, '')
+                    .replace(/```/g, '')
+                    .trim();
 
                 // Заменяем маркеры изображений реальными data URL вложений.
                 // Так модель может указать изображение в HTML, не генерируя вручную длинный Base64.
