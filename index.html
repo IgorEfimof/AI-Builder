@@ -1281,14 +1281,16 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
         // Восстановление предпросмотра после переходов между вкладками.
         let previewRecoveryCode = '';
-        let previewRecoveryTimer = null;
-
         function switchTab(tab, btn) {
-            // Сначала забираем актуальный текст из редактора, если пользователь его менял.
-            if (codeView && codeView.style.display !== 'none' && codeView.value !== '// Пока нет сгенерированного кода') {
+            // Сохраняем актуальный код перед переключением вкладки.
+            if (codeView && codeView.style.display !== 'none' &&
+                codeView.value !== '// Пока нет сгенерированного кода') {
                 currentCode = codeView.value;
             }
             autoSaveActiveChat();
+
+            // Сразу устанавливаем режим, чтобы обработчики iframe видели правильное состояние.
+            elementSelectionMode = tab === 'select';
 
             document.querySelectorAll('.preview-tab[data-tab]').forEach(b => b.classList.remove('active'));
             if (btn && btn.dataset.tab) btn.classList.add('active');
@@ -1297,20 +1299,14 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             const showingCode = tab === 'code';
 
             if (showingPreview && currentCode) {
-                // Сохраняем точный источник для восстановления, даже если iframe ранее был очищен.
                 previewRecoveryCode = currentCode;
+
                 try {
                     const frameDoc = previewFrame.contentDocument;
-                    const renderedText = frameDoc && frameDoc.body ? frameDoc.body.innerText : '';
-                    const frameLooksBlank = !frameDoc || !frameDoc.documentElement ||
-                        (!frameDoc.body || (!frameDoc.body.children.length && !renderedText.trim() &&
-                        !frameDoc.body.innerHTML.trim()));
-                    if (previewFrame.srcdoc !== currentCode || frameLooksBlank) {
-                        previewFrame.onload = function() {
-                            previewFrame.onload = null;
-                            previewFrame.classList.toggle('select-mode', elementSelectionMode);
-                            if (elementSelectionMode) installElementSelection();
-                        };
+                    const frameReady = frameDoc && frameDoc.documentElement && frameDoc.body;
+
+                    // Не перезагружаем уже открытый документ при обычном переключении вкладок.
+                    if (previewFrame.srcdoc !== currentCode || !frameReady) {
                         previewFrame.srcdoc = currentCode;
                     }
                 } catch (previewError) {
@@ -1322,9 +1318,10 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             previewEmpty.style.display = showingPreview && !currentCode ? 'flex' : 'none';
             codeView.style.display = showingCode ? 'block' : 'none';
 
-            elementSelectionMode = tab === 'select';
-            if (elementEditHint) elementEditHint.classList.toggle('visible', elementSelectionMode);
-            // Ссылка на DOM-элемент становится недействительной после перезагрузки iframe.
+            if (elementEditHint) {
+                elementEditHint.classList.toggle('visible', elementSelectionMode);
+            }
+
             if (!elementSelectionMode) {
                 selectedVisualElement = null;
                 if (visualEditor) visualEditor.classList.remove('visible');
@@ -1333,23 +1330,17 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             }
 
             previewFrame.classList.toggle('select-mode', elementSelectionMode);
-            if (showingCode) codeView.value = currentCode || '// Пока нет сгенерированного кода';
-            if (showingPreview && currentCode) {
-                // Устанавливаем обработчик после показа панели — важно для мобильного Safari.
-                if (previewRecoveryTimer) clearTimeout(previewRecoveryTimer);
-                previewRecoveryTimer = setTimeout(() => {
-                    try {
-                        if (!previewFrame.contentDocument || !previewFrame.contentDocument.documentElement ||
-                            !previewFrame.contentDocument.body) {
-                            previewFrame.srcdoc = previewRecoveryCode || currentCode || '';
-                        }
-                        if (elementSelectionMode) installElementSelection();
-                    } catch (e) {
-                        previewFrame.srcdoc = previewRecoveryCode || currentCode || '';
-                    }
-                }, 80);
+
+            if (showingCode) {
+                codeView.value = currentCode || '// Пока нет сгенерированного кода';
+            }
+
+            // Обработчик выбора устанавливается только в режиме выбора.
+            // Если iframe ещё загружается, его установит событие load.
+            if (elementSelectionMode && currentCode) {
                 installElementSelection();
             }
+
             autoSaveActiveChat();
         }
 
