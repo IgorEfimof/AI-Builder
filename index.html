@@ -688,11 +688,15 @@
         <div class="chat-panel">
             <div class="chat-messages" id="chatMessages">
                 <div class="message ai">
-                    Привет! 👋 Я <strong>AI Builder Pro</strong> — ваш продвинутый AI-помощник.<br><br>
-                    🚀 Опишите приложение, и я сгенерирую код<br>
-                    📎 Загрузите файлы для анализа или доработки<br>
-                    📷 Загрузите скриншот для создания похожего дизайна<br><br>
-                    <em>Подсказка: прикрепите скриншот сайта и напишите "Сделай такой же"</em>
+                    Привет! 👋 Добро пожаловать в <strong>AI Builder Pro</strong>.<br><br>
+                    <strong>Превращайте идеи в работающие веб-страницы с помощью AI.</strong><br><br>
+                    🚀 Опишите сайт или приложение — получите HTML, CSS и JavaScript<br>
+                    👁 Посмотрите результат в предпросмотре прямо здесь<br>
+                    🎨 Настройте элементы и при необходимости поправьте код<br>
+                    ⬇️ Сохраните проект и скачайте готовый HTML-файл<br><br>
+                    <strong>Попробуйте:</strong><br>
+                    «Создай современный сайт-портфолио с главной страницей и контактами».<br><br>
+                    📎 Можно также прикрепить файл или скриншот для анализа и доработки.
                 </div>
             </div>
             <div class="chat-input-container">
@@ -835,62 +839,72 @@
         <div class="modal-content">
             <div class="modal-title">🔑 API Ключи</div>
             
+            <div class="modal-subtitle" style="margin-bottom: 14px;">
+                <strong>Основной режим — ваши API-ключи (BYOK).</strong> Вы используете собственный аккаунт AI-провайдера и оплачиваете его услуги напрямую. Ключи сохраняются в хранилище этого браузера: OpenRouter и Ollama — до очистки данных браузера, токены Worker — до завершения сессии. Это не зашифрованное хранилище паролей: используйте только доверенное устройство и не передавайте профиль браузера другим людям.
+            </div>
             <div class="provider-tabs">
                 <button class="provider-tab active" data-provider="openrouter" onclick="switchProviderTab('openrouter', this)">OpenRouter</button>
                 <button class="provider-tab" data-provider="ollama" onclick="switchProviderTab('ollama', this)">Ollama Cloud</button>
                 <button class="provider-tab" data-provider="zai" onclick="switchProviderTab('zai', this)">Z.ai</button>
+                <button class="provider-tab" data-provider="cloudflare" onclick="switchProviderTab('cloudflare', this)">Cloudflare AI</button>
             </div>
 
             <!-- OpenRouter Section -->
             <div class="provider-section active" id="openrouterSection">
                 <div class="modal-subtitle">
-                    Получите ключ на <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a><br>
-                    Войдите → Create Key → скопируйте
+                    Получите собственный ключ на <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/keys</a><br>
+                    Войдите → Create Key → скопируйте. Запросы отправляются напрямую в OpenRouter; расходы списываются с вашего аккаунта. Ключ хранится в этом браузере.
                 </div>
                 <input type="password" class="modal-input" id="openrouterKeyInput" placeholder="Введите ключ (sk-or-...)">
                 <button class="modal-btn" onclick="saveProviderKey('openrouter')">💾 Сохранить OpenRouter</button>
                 <button class="test-btn" onclick="testConnection('openrouter')">🔍 Проверить OpenRouter</button>
+                <button class="modal-btn" type="button" onclick="clearProviderKey('openrouter')">Удалить сохранённый ключ</button>
             </div>
 
             
 <!-- Z.ai Section -->
 <div class="provider-section" id="zaiSection">
     <div class="modal-subtitle">
-        Подключение Z.ai (GLM) через ваш Cloudflare Worker.<br>
-        API-ключ Z.ai хранится только в секретах Cloudflare.<br>
-        Здесь вводится токен доступа к Worker, а не API-ключ Z.ai.
-        <br>
-        <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Открыть Cloudflare</a>
+        Режим BYOK: используйте собственный API-ключ Z.ai. Запросы оплачиваются вашим аккаунтом Z.ai. Ключ передаётся через HTTPS Worker-посредник, не сохраняется на сервере и хранится только в sessionStorage текущего сеанса. Worker должен быть развёрнут владельцем приложения. Получить ключ: <a href="https://z.ai/manage-apikey/apikey-list" target="_blank" rel="noopener noreferrer">Z.ai API Keys</a>.
     </div>
 
     <input
         type="password"
         class="modal-input"
         id="zaiKeyInput"
-        placeholder="Токен доступа к Cloudflare Worker"
+        placeholder="Ваш API-ключ Z.ai"
         autocomplete="off"
     >
 
     <button class="modal-btn" onclick="saveProviderKey('zai')">
-        💾 Сохранить токен Worker
+        💾 Сохранить API-ключ Z.ai
     </button>
 
     <button class="test-btn" onclick="testConnection('zai')">
         🔍 Проверить подключение Z.ai
     </button>
+    <button class="modal-btn" type="button" onclick="clearProviderKey('zai')">Удалить API-ключ Z.ai</button>
 </div>
 
+
+            <div class="provider-section" id="cloudflareSection">
+                <div class="modal-subtitle">Дополнительный облачный режим AI Builder Pro — GLM-4.7 Flash через Worker владельца приложения. Введите токен доступа к Worker, а не Cloudflare API key. Запросы используют ресурсы Cloudflare-аккаунта, на котором развернут Worker; действуют его лимиты и условия тарифа. Это не BYOK.</div>
+                <input type="password" class="modal-input" id="cloudflareKeyInput" placeholder="Токен доступа к Worker" autocomplete="off">
+                <button class="modal-btn" onclick="saveProviderKey('cloudflare')">💾 Сохранить Cloudflare AI</button>
+                <button class="test-btn" onclick="testConnection('cloudflare')">🔍 Проверить Cloudflare AI</button>
+                <button class="modal-btn" type="button" onclick="clearProviderKey('cloudflare')">Удалить токен Worker</button>
+            </div>
 
             <!-- Ollama Section -->
             <div class="provider-section" id="ollamaSection">
                 <div class="modal-subtitle">
-                    Получите ключ на <a href="https://ollama.com/settings/keys" target="_blank">ollama.com/settings/keys</a><br>
-                    Создайте API Key и скопируйте его.<br>
-                    <strong>⚠️ Внимание:</strong> Ключ хранится в браузере. Используйте только для личного пользования.
+                    Получите собственный ключ на <a href="https://ollama.com/settings/keys" target="_blank" rel="noopener noreferrer">ollama.com/settings/keys</a><br>
+                    Создайте API Key и скопируйте его. Ключ хранится в этом браузере и передаётся через промежуточный Worker для обращения к Ollama. Используйте только доверенное устройство; не публикуйте ключ и не передавайте профиль браузера.
                 </div>
                 <input type="password" class="modal-input" id="ollamaKeyInput" placeholder="Введите ключ Ollama">
                 <button class="modal-btn" onclick="saveProviderKey('ollama')">💾 Сохранить Ollama</button>
                 <button class="test-btn" onclick="testConnection('ollama')">🔍 Проверить Ollama</button>
+                <button class="modal-btn" type="button" onclick="clearProviderKey('ollama')">Удалить сохранённый ключ</button>
             </div>
         </div>
     </div>
@@ -978,7 +992,9 @@
         const CLOUDFLARE_WORKER_URL = 'https://my-proxy-3.rromanov2023.workers.dev';
 
 // Отдельный Worker для Z.ai (GLM)
-const ZAI_WORKER_URL = 'https://ai-builder-zai.rromanov2023.workers.dev';
+const ZAI_WORKER_URL = 'https://ai-builder-zai-byok.rromanov2023.workers.dev';
+const CLOUDFLARE_AI_WORKER_URL = 'https://ai-builder-cloudflare.rromanov2023.workers.dev';
+const CLOUDFLARE_AI_PREVIEW_WORKER_URL = 'https://ai-builder-cloudflare-preview.rromanov2023.workers.dev';
 
 const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         const KEY_INFO_URL = 'https://openrouter.ai/api/v1/key';
@@ -1049,7 +1065,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         let readyPrompts = [];
         try {
             const storedPrompts = JSON.parse(localStorage.getItem(PROMPTS_STORAGE_KEY) || 'null');
-            if (Array.isArray(storedPrompts)) readyPrompts = storedPrompts.filter(p => p && typeof p.id === 'string' && typeof p.text === 'string').slice(0, 10);
+            if (Array.isArray(storedPrompts)) readyPrompts = storedPrompts.filter(p => p && typeof p.id === 'string' && typeof p.text === 'string');
         } catch (e) { readyPrompts = []; }
         // Миграция прежнего одиночного промпта без потери пользовательского текста.
         if (!readyPrompts.length) {
@@ -1070,7 +1086,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
         function getSelectedPrompt() { return readyPrompts.find(p => p.id === selectedPromptId) || readyPrompts[0]; }
         function persistReadyPrompts() {
-            localStorage.setItem(PROMPTS_STORAGE_KEY, JSON.stringify(readyPrompts.slice(0, 10)));
+            localStorage.setItem(PROMPTS_STORAGE_KEY, JSON.stringify(readyPrompts));
             localStorage.setItem('ai_builder_selected_prompt_id', selectedPromptId);
             const selected = getSelectedPrompt();
             if (selected) localStorage.setItem('ai_builder_ready_prompt', selected.text);
@@ -1124,20 +1140,20 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
                 item.append(name, edit, choose);
                 promptLibraryList.appendChild(item);
             });
-            addPromptBtn.disabled = readyPrompts.length >= 10;
-            addPromptBtn.style.opacity = addPromptBtn.disabled ? '.5' : '1';
-            addPromptBtn.title = addPromptBtn.disabled ? 'Достигнут лимит — 10 промптов' : 'Создать новый промпт';
+            addPromptBtn.disabled = false;
+            addPromptBtn.style.opacity = '1';
+            addPromptBtn.title = 'Создать новый промпт';
         }
         function openPromptLibrary() {
             promptEditorViewMode = 'library';
             promptEditorView.style.display = 'none';
             promptLibraryView.style.display = '';
-            promptManagerTitle.textContent = '🗒️ Готовые промпты (' + readyPrompts.length + '/10)';
+            promptManagerTitle.textContent = '🗒️ Готовые промпты (' + readyPrompts.length + ')';
             renderPromptLibrary();
         }
         function refreshPromptEditorTitle() {
             promptManagerTitle.textContent = promptEditorViewMode === 'library'
-                ? '🗒️ Готовые промпты (' + readyPrompts.length + '/10)'
+                ? '🗒️ Готовые промпты (' + readyPrompts.length + ')'
                 : '📝 Редактирование промпта';
         }
         persistReadyPrompts();
@@ -1163,7 +1179,6 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         });
         backToPromptEditorBtn.addEventListener('click', showPromptEditor);
         addPromptBtn.addEventListener('click', () => {
-            if (readyPrompts.length >= 10) return;
             const newPrompt = { id: 'prompt-' + Date.now(), name: 'Новый промпт ' + (readyPrompts.length + 1), text: '' };
             readyPrompts.push(newPrompt);
             selectedPromptId = newPrompt.id;
@@ -1267,14 +1282,16 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
         // Восстановление предпросмотра после переходов между вкладками.
         let previewRecoveryCode = '';
-        let previewRecoveryTimer = null;
-
         function switchTab(tab, btn) {
-            // Сначала забираем актуальный текст из редактора, если пользователь его менял.
-            if (codeView && codeView.style.display !== 'none' && codeView.value !== '// Пока нет сгенерированного кода') {
+            // Сохраняем актуальный код перед переключением вкладки.
+            if (codeView && codeView.style.display !== 'none' &&
+                codeView.value !== '// Пока нет сгенерированного кода') {
                 currentCode = codeView.value;
             }
             autoSaveActiveChat();
+
+            // Сразу устанавливаем режим, чтобы обработчики iframe видели правильное состояние.
+            elementSelectionMode = tab === 'select';
 
             document.querySelectorAll('.preview-tab[data-tab]').forEach(b => b.classList.remove('active'));
             if (btn && btn.dataset.tab) btn.classList.add('active');
@@ -1283,20 +1300,14 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             const showingCode = tab === 'code';
 
             if (showingPreview && currentCode) {
-                // Сохраняем точный источник для восстановления, даже если iframe ранее был очищен.
                 previewRecoveryCode = currentCode;
+
                 try {
                     const frameDoc = previewFrame.contentDocument;
-                    const renderedText = frameDoc && frameDoc.body ? frameDoc.body.innerText : '';
-                    const frameLooksBlank = !frameDoc || !frameDoc.documentElement ||
-                        (!frameDoc.body || (!frameDoc.body.children.length && !renderedText.trim() &&
-                        !frameDoc.body.innerHTML.trim()));
-                    if (previewFrame.srcdoc !== currentCode || frameLooksBlank) {
-                        previewFrame.onload = function() {
-                            previewFrame.onload = null;
-                            previewFrame.classList.toggle('select-mode', elementSelectionMode);
-                            if (elementSelectionMode) installElementSelection();
-                        };
+                    const frameReady = frameDoc && frameDoc.documentElement && frameDoc.body;
+
+                    // Не перезагружаем уже открытый документ при обычном переключении вкладок.
+                    if (previewFrame.srcdoc !== currentCode || !frameReady) {
                         previewFrame.srcdoc = currentCode;
                     }
                 } catch (previewError) {
@@ -1308,9 +1319,10 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             previewEmpty.style.display = showingPreview && !currentCode ? 'flex' : 'none';
             codeView.style.display = showingCode ? 'block' : 'none';
 
-            elementSelectionMode = tab === 'select';
-            if (elementEditHint) elementEditHint.classList.toggle('visible', elementSelectionMode);
-            // Ссылка на DOM-элемент становится недействительной после перезагрузки iframe.
+            if (elementEditHint) {
+                elementEditHint.classList.toggle('visible', elementSelectionMode);
+            }
+
             if (!elementSelectionMode) {
                 selectedVisualElement = null;
                 if (visualEditor) visualEditor.classList.remove('visible');
@@ -1319,23 +1331,17 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             }
 
             previewFrame.classList.toggle('select-mode', elementSelectionMode);
-            if (showingCode) codeView.value = currentCode || '// Пока нет сгенерированного кода';
-            if (showingPreview && currentCode) {
-                // Устанавливаем обработчик после показа панели — важно для мобильного Safari.
-                if (previewRecoveryTimer) clearTimeout(previewRecoveryTimer);
-                previewRecoveryTimer = setTimeout(() => {
-                    try {
-                        if (!previewFrame.contentDocument || !previewFrame.contentDocument.documentElement ||
-                            !previewFrame.contentDocument.body) {
-                            previewFrame.srcdoc = previewRecoveryCode || currentCode || '';
-                        }
-                        if (elementSelectionMode) installElementSelection();
-                    } catch (e) {
-                        previewFrame.srcdoc = previewRecoveryCode || currentCode || '';
-                    }
-                }, 80);
+
+            if (showingCode) {
+                codeView.value = currentCode || '// Пока нет сгенерированного кода';
+            }
+
+            // Обработчик выбора устанавливается только в режиме выбора.
+            // Если iframe ещё загружается, его установит событие load.
+            if (elementSelectionMode && currentCode) {
                 installElementSelection();
             }
+
             autoSaveActiveChat();
         }
 
@@ -1616,9 +1622,10 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
         // ===== API КЛЮЧИ =====
         function showApiKeyModal() {
-            document.getElementById('openrouterKeyInput').value = localStorage.getItem('openrouter_api_key') || '';
-            document.getElementById('ollamaKeyInput').value = localStorage.getItem('ollama_api_key') || '';
-            document.getElementById('zaiKeyInput').value = localStorage.getItem('zai_api_key') || '';
+            document.getElementById('openrouterKeyInput').value = getApiKey('openrouter');
+            document.getElementById('ollamaKeyInput').value = getApiKey('ollama');
+            document.getElementById('zaiKeyInput').value = sessionStorage.getItem('zai_api_key') || '';
+            document.getElementById('cloudflareKeyInput').value = sessionStorage.getItem('cloudflare_ai_worker_token') || '';
             apiKeyModal.classList.add('show');
             const activeTab = document.querySelector('.provider-tab[data-provider="' + currentProvider + '"]');
             switchProviderTab(currentProvider, activeTab || document.querySelector('.provider-tab[data-provider="openrouter"]'));
@@ -1636,7 +1643,9 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
         }
 
         function updateModelList(provider) {
-            if (provider === 'zai') {
+            if (provider === 'cloudflare') {
+                modelSelect.innerHTML = '<option value="@cf/openai/gpt-oss-20b">GPT-OSS-20B (Cloudflare Preview)</option>';
+            } else if (provider === 'zai') {
                 modelSelect.innerHTML = `
                     <option value="glm-4.7-flash">GLM-4.7 Flash (попробовать первым)</option>
                     <option value="glm-5.3-flash">GLM-5.3 Flash (может требовать баланс)</option>
@@ -1677,18 +1686,23 @@ function saveProviderKey(provider) {
             return;
         }
 
-        localStorage.setItem('openrouter_api_key', key);
+        sessionStorage.setItem('openrouter_api_key', key);
         cachedKeyInfo = null;
+
+    } else if (provider === 'cloudflare') {
+        key = document.getElementById('cloudflareKeyInput').value.trim();
+        if (!key) { showToast('Введите токен доступа к Cloudflare Worker', 'error'); return; }
+        sessionStorage.setItem('cloudflare_ai_worker_token', key);
 
     } else if (provider === 'zai') {
         key = document.getElementById('zaiKeyInput').value.trim();
 
         if (!key) {
-            showToast('Введите токен Cloudflare Worker', 'error');
+            showToast('Введите API-ключ Z.ai', 'error');
             return;
         }
 
-        sessionStorage.setItem('zai_proxy_token', key);
+        sessionStorage.setItem('zai_api_key', key);
 
     } else {
         key = document.getElementById('ollamaKeyInput').value.trim();
@@ -1698,7 +1712,7 @@ function saveProviderKey(provider) {
             return;
         }
 
-        localStorage.setItem('ollama_api_key', key);
+        sessionStorage.setItem('ollama_api_key', key);
     }
 
     currentProvider = provider;
@@ -1707,40 +1721,78 @@ function saveProviderKey(provider) {
     apiKeyModal.classList.remove('show');
 
     showToast(
-        `Ключ ${provider === 'openrouter' ? 'OpenRouter' : provider === 'zai' ? 'Z.ai' : 'Ollama'} сохранён`,
+        `Подключение ${provider === 'openrouter' ? 'OpenRouter' : provider === 'zai' ? 'Z.ai' : provider === 'cloudflare' ? 'Cloudflare AI' : 'Ollama'} сохранено`,
         'success'
     );
 }
         
-function getApiKey(provider) {
-    if (provider === 'ollama') {
-        return (localStorage.getItem('ollama_api_key') || '').trim();
-    }
+function clearProviderKey(provider) {
+    const keys = {
+        openrouter: ['openrouter_api_key'],
+        ollama: ['ollama_api_key'],
+        zai: ['zai_api_key'],
+        cloudflare: ['cloudflare_ai_worker_token']
+    }[provider];
 
-    if (provider === 'zai') {
-        return (sessionStorage.getItem('zai_proxy_token') || '').trim();
-    }
+    if (!keys) return;
+    keys.forEach(key => {
+        sessionStorage.removeItem(key);
+        localStorage.removeItem(key);
+    });
 
-    return (localStorage.getItem('openrouter_api_key') || '').trim();
+    const inputId = {
+        openrouter: 'openrouterKeyInput',
+        ollama: 'ollamaKeyInput',
+        zai: 'zaiKeyInput',
+        cloudflare: 'cloudflareKeyInput'
+    }[provider];
+
+    const input = document.getElementById(inputId);
+    if (input) input.value = '';
+    if (provider === 'openrouter') cachedKeyInfo = null;
+
+    showToast('Сохранённый ключ удалён из этого браузера', 'success');
 }
 
+function getApiKey(provider) {
+    if (provider === 'zai') {
+        // Remove the obsolete shared Worker-token entry; it is not a Z.ai API key.
+        sessionStorage.removeItem('zai_proxy_token');
+        localStorage.removeItem('zai_proxy_token');
+    }
+    const key = {
+        openrouter: 'openrouter_api_key',
+        ollama: 'ollama_api_key',
+        zai: 'zai_api_key',
+        cloudflare: 'cloudflare_ai_worker_token'
+    }[provider];
+
+    if (!key) return '';
+
+    // Однократный перенос старых ключей из localStorage в sessionStorage.
+    let value = sessionStorage.getItem(key) || '';
+    const legacyValue = localStorage.getItem(key) || '';
+    if (!value && legacyValue) {
+        value = legacyValue;
+        sessionStorage.setItem(key, value);
+    }
+    if (legacyValue) localStorage.removeItem(key);
+
+    return value.trim();
+}
 
         apiKeyModal.addEventListener('click', e => { if (e.target === apiKeyModal) apiKeyModal.classList.remove('show'); });
 
         
 async function testConnection(provider) {
-    const inputId = provider === 'openrouter'
-        ? 'openrouterKeyInput'
-        : provider === 'zai'
-            ? 'zaiKeyInput'
-            : 'ollamaKeyInput';
+    const inputId = provider === 'openrouter' ? 'openrouterKeyInput' : provider === 'zai' ? 'zaiKeyInput' : provider === 'cloudflare' ? 'cloudflareKeyInput' : 'ollamaKeyInput';
 
     const key = document.getElementById(inputId).value.trim();
 
     if (!key) {
         showToast(
             provider === 'zai'
-                ? 'Сначала введите токен Cloudflare Worker'
+                ? 'Сначала введите API-ключ Z.ai'
                 : 'Сначала введите ключ',
             'error'
         );
@@ -1758,24 +1810,18 @@ async function testConnection(provider) {
     btn.disabled = true;
 
     try {
-        const url = provider === 'ollama'
-            ? CLOUDFLARE_WORKER_URL
-            : provider === 'zai'
-                ? ZAI_WORKER_URL
-                : OPENROUTER_API_URL;
+        const url = provider === 'ollama' ? CLOUDFLARE_WORKER_URL : provider === 'zai' ? ZAI_WORKER_URL : provider === 'cloudflare' ? CLOUDFLARE_AI_PREVIEW_WORKER_URL : OPENROUTER_API_URL;
 
-        const model = provider === 'ollama'
-            ? 'gemma4:31b'
-            : provider === 'zai'
-                ? 'glm-4.7-flash'
-                : 'openrouter/free';
+        const model = provider === 'ollama' ? 'gemma4:31b' : provider === 'zai' ? 'glm-4.7-flash' : provider === 'cloudflare' ? '@cf/openai/gpt-oss-20b' : 'openrouter/free';
 
         const headers = {
             'Content-Type': 'application/json'
         };
 
         if (provider === 'zai') {
-            headers['X-Proxy-Token'] = key;
+            headers['X-ZAI-API-Key'] = key;
+        } else if (provider === 'cloudflare') {
+            headers['X-App-Token'] = key;
         } else {
             headers['Authorization'] = `Bearer ${key}`;
         }
@@ -1793,10 +1839,16 @@ async function testConnection(provider) {
         });
 
         if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
+            const responseText = await response.text();
+            let errorData = {};
+            try {
+                errorData = JSON.parse(responseText);
+            } catch (_) {}
+
             const detail =
                 errorData.error?.message ||
                 errorData.message ||
+                responseText.slice(0, 500) ||
                 response.statusText ||
                 'Нет подробностей';
 
@@ -1805,14 +1857,14 @@ async function testConnection(provider) {
 
         const data = await response.json().catch(() => ({}));
 
-        if (provider === 'zai' && !data.choices?.[0]?.message) {
+        if ((provider === 'zai' || provider === 'cloudflare') && !data.choices?.[0]?.message) {
             throw new Error(
                 'Worker ответил, но результата модели нет. Проверьте модель и настройки Worker.'
             );
         }
 
         showToast(
-            `${provider === 'ollama' ? 'Ollama' : provider === 'zai' ? 'Z.ai' : 'OpenRouter'} отвечает на запросы!`,
+            `${provider === 'ollama' ? 'Ollama' : provider === 'zai' ? 'Z.ai' : provider === 'cloudflare' ? 'Cloudflare AI' : 'OpenRouter'} отвечает на запросы!`,
             'success'
         );
 
@@ -2522,13 +2574,20 @@ async function testConnection(provider) {
             const apiKey = getApiKey(currentProvider);
             if (!apiKey) {
                 showApiKeyModal();
-                showToast(`Сначала введите ключ ${currentProvider === 'ollama' ? 'Ollama' : currentProvider === 'zai' ? 'Z.ai' : 'OpenRouter'}`, 'info');
+                showToast(`Сначала введите ключ ${currentProvider === 'ollama' ? 'Ollama' : currentProvider === 'zai' ? 'Z.ai' : currentProvider === 'cloudflare' ? 'Cloudflare AI' : 'OpenRouter'}`, 'info');
                 return;
             }
 
             const model = modelSelect.value;
             const hasImages = pendingAttachments.some(a => a.type === 'image');
             const hasFiles = pendingAttachments.some(a => a.type === 'file');
+
+            // Автоматически выбираем режим разработки для запросов на создание приложений.
+            const buildRequestPattern = /(?:создай|сделай|разработай|сгенерируй|сверстай|построй|доработай|исправь|измени|добавь|реализуй|напиши)[\s\S]{0,80}(?:сайт|веб.?сайт|веб.?приложени|приложени|страниц|лендинг|код|программ|игр|бот|интерфейс|html|css|javascript|js|портфолио)|(?:сайт|приложени|страниц|лендинг|портфолио)[\s\S]{0,50}(?:создай|сделай|разработай|сгенерируй|напиши)|(?:create|build|develop|generate|implement|modify|fix)[\s\S]{0,80}(?:website|web.?app|application|page|landing|portfolio|code|interface)/i;
+            if (currentMode === 'chat' && buildRequestPattern.test(prompt)) {
+                setMode('developer');
+            }
+
             const isFreeModel = currentProvider === 'openrouter' && (model.includes(':free') || model === 'openrouter/free');
 
             if (isFreeModel) {
@@ -2638,18 +2697,16 @@ async function testConnection(provider) {
                 messages.push({ role: 'user', content: userContent });
 
                 
-const apiUrl = currentProvider === 'ollama'
-    ? CLOUDFLARE_WORKER_URL
-    : currentProvider === 'zai'
-        ? ZAI_WORKER_URL
-        : OPENROUTER_API_URL;
+const apiUrl = currentProvider === 'ollama' ? CLOUDFLARE_WORKER_URL : currentProvider === 'zai' ? ZAI_WORKER_URL : currentProvider === 'cloudflare' ? CLOUDFLARE_AI_PREVIEW_WORKER_URL : OPENROUTER_API_URL;
 
 const requestHeaders = {
     'Content-Type': 'application/json'
 };
 
 if (currentProvider === 'zai') {
-    requestHeaders['X-Proxy-Token'] = apiKey;
+    requestHeaders['X-ZAI-API-Key'] = apiKey;
+} else if (currentProvider === 'cloudflare') {
+    requestHeaders['X-App-Token'] = apiKey;
 } else {
     requestHeaders['Authorization'] = `Bearer ${apiKey}`;
 }
@@ -2659,33 +2716,84 @@ if (currentProvider === 'openrouter') {
     requestHeaders['X-Title'] = 'AI Builder Pro';
 }
 
-const response = await fetch(apiUrl, {
-    method: 'POST',
-    headers: requestHeaders,
-    body: JSON.stringify({
-        model: model,
-        messages: messages,
-        temperature: 0.3,
-        max_tokens: 8000
-    })
-});
+const MAX_GENERATION_PARTS = 12;
+                let rawText = '';
+                let requestMessages = messages;
+                let generationPart = 0;
 
-
-                if (!response.ok) {
-                    const errData = await response.json().catch(() => ({}));
-                    const errorMessage = errData.error?.message || response.statusText;
-                    
-                    if (response.status === 429) {
-                        throw new Error(`Лимит запросов исчерпан. ${errorMessage}. Попробуйте позже или смените модель.`);
-                    } else if (response.status === 402) {
-                        throw new Error(`Требуется оплата. ${errorMessage}. Проверьте баланс кредитов.`);
+                while (generationPart < MAX_GENERATION_PARTS) {
+                    // Пауза между частями, чтобы не превышать временный лимит Worker.
+                    if (generationPart > 0) {
+                        await new Promise(resolve => setTimeout(resolve, 6500));
                     }
-                    
-                    throw new Error(`HTTP ${response.status}: ${errorMessage}`);
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: requestHeaders,
+                        body: JSON.stringify({
+                            model: model,
+                            messages: requestMessages,
+                            temperature: 0.3,
+                            max_tokens: 2048
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json().catch(() => ({}));
+                        const errorMessage = errData.error?.message || response.statusText;
+
+                        if (response.status === 429) {
+                            throw new Error(`Лимит запросов исчерпан. ${errorMessage}. Попробуйте позже или смените модель.`);
+                        } else if (response.status === 402) {
+                            throw new Error(`Требуется оплата. ${errorMessage}. Проверьте баланс кредитов.`);
+                        }
+
+                        throw new Error(`HTTP ${response.status}: ${errorMessage}`);
+                    }
+
+                    const data = await response.json();
+                    const choice = data?.choices?.[0];
+
+                    if (!choice || !choice.message) {
+                        throw new Error('Провайдер вернул ответ в неизвестном формате. Код не изменён.');
+                    }
+
+                    const partText = choice.message.content || '';
+                    if (!partText.trim()) {
+                        throw new Error('Модель вернула пустую часть ответа. Неполный проект не сохранён.');
+                    }
+
+                    rawText += partText;
+                    generationPart++;
+
+                    // Обычный чат не требует сборки HTML.
+                    if (currentMode === 'chat') break;
+
+                    const hasHtmlStart = /<!doctype html|<html\b|<body\b/i.test(rawText);
+                    const hasHtmlEnd = /<\/html\s*>/i.test(rawText);
+
+                    if (hasHtmlEnd || !hasHtmlStart) break;
+
+                    if (generationPart >= MAX_GENERATION_PARTS) {
+                        throw new Error('Достигнут предел автоматической сборки (12 частей). Неполный проект не сохранён.');
+                    }
+
+                    requestMessages = messages.concat([
+                        { role: 'assistant', content: rawText },
+                        {
+                            role: 'user',
+                            content: 'Продолжи генерацию строго с того места, где закончился предыдущий ответ. Не повторяй уже выданный код и не начинай документ заново. Выводи только продолжение исходного HTML без пояснений и markdown-обёрток. Закончи документ корректным закрывающим тегом </html>.'
+                        }
+                    ]);
                 }
-                
-                const data = await response.json();
-                let rawText = data.choices[0].message.content || '';
+
+                if (currentMode !== 'chat' &&
+                    /<!doctype html|<html\b|<body\b/i.test(rawText) &&
+                    !/<\/html\s*>/i.test(rawText)) {
+                    throw new Error('HTML-документ не завершён. Неполный код не сохранён.');
+                }
+
+
 
                 if (currentMode === 'chat') {
                     if (isFreeModel) incrementFreeRequests();
@@ -2702,13 +2810,11 @@ const response = await fetch(apiUrl, {
                 
                 // УЛУЧШЕННЫЙ ПАРСЕР КОДА
                 // 1. Убираем markdown-обертки
-                const codeBlockRegex = /```(?:html|javascript|js|css)?\s*([\s\S]*?)```/i;
-                const match = rawCode.match(codeBlockRegex);
-                if (match && match[1]) {
-                    rawCode = match[1].trim();
-                } else {
-                    rawCode = rawCode.replace(/^```[a-z]*\n?/i, '').replace(/```$/i, '').trim();
-                }
+                // Удаляем все markdown-ограждения, а не только первый блок кода.
+                rawCode = rawCode
+                    .replace(/```[a-zA-Z0-9_-]*\s*/g, '')
+                    .replace(/```/g, '')
+                    .trim();
 
                 // Заменяем маркеры изображений реальными data URL вложений.
                 // Так модель может указать изображение в HTML, не генерируя вручную длинный Base64.
@@ -2930,7 +3036,7 @@ const response = await fetch(apiUrl, {
         }
 
         const savedProvider = localStorage.getItem('current_provider') || 'openrouter';
-        currentProvider = ['openrouter', 'ollama', 'zai'].includes(savedProvider) ? savedProvider : 'openrouter';
+        currentProvider = ['openrouter', 'ollama', 'zai', 'cloudflare'].includes(savedProvider) ? savedProvider : 'openrouter';
         updateModelList(currentProvider);
         
         document.querySelectorAll('.provider-tab').forEach(tab => {

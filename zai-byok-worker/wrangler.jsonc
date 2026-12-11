@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-builder-zai-byok",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-10",
+  "ratelimits": [
+    {
+      "name": "ZAI_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ]
+}
