@@ -110,15 +110,8 @@ export default {
       const message = result?.choices?.[0]?.message;
       const finishReason = result?.choices?.[0]?.finish_reason;
 
-      if (finishReason === "length") {
-        return json({
-          error: {
-            message: "AI response was truncated. Please retry with a larger token limit.",
-            type: "incomplete_ai_response"
-          }
-        }, 502);
-      }
-
+      // A "length" finish is a partial completion, not a transport failure.
+      // Return the available text so the client can request the next part.
       const content =
         (typeof message?.content === "string" && message.content.trim() ? message.content : null) ??
         (typeof result?.response === "string" && result.response.trim() ? result.response : null) ??
