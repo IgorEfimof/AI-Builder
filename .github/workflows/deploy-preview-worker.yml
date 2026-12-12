@@ -7,6 +7,11 @@ on:
         description: "Enter the exact Preview Worker name"
         required: true
         type: string
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/deploy-preview-worker.yml"
 
 permissions:
   contents: read
@@ -19,7 +24,10 @@ jobs:
   deploy:
     if: >-
       github.ref == 'refs/heads/main' &&
-      inputs.confirm == 'ai-builder-cloudflare-preview'
+      (
+        github.event_name == 'push' ||
+        inputs.confirm == 'ai-builder-cloudflare-preview'
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: cloudflare-preview
