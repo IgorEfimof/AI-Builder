@@ -1,0 +1,72 @@
+name: Deploy Cloudflare Preview Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Enter the exact Preview Worker name"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-preview-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      inputs.confirm == 'ai-builder-cloudflare-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cloudflare-preview
+    defaults:
+      run:
+        working-directory: cloudflare-worker-preview
+    steps:
+      - name: Check out Preview source branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/cloudflare-workers-ai
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify Preview-only Wrangler configuration
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'));
+          const forbidden = ['env', 'route', 'routes', 'triggers'];
+          const present = forbidden.filter((key) => Object.hasOwn(config, key));
+          if (
+            config.name !== 'ai-builder-cloudflare-preview' ||
+            config.main !== 'worker.js' ||
+            present.length > 0
+          ) {
+            console.error('Refusing deployment: unexpected Wrangler config.', {
+              name: config.name,
+              main: config.main,
+              forbidden: present
+            });
+            process.exit(1);
+          }
+          console.log('Preview-only configuration verified.');
+          NODE
+
+      - name: Deploy Preview Worker only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          npx --yes wrangler@4.173.1 deploy
+          --config wrangler.jsonc
+          --name ai-builder-cloudflare-preview
+          --keep-vars
