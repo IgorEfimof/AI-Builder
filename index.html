@@ -2727,16 +2727,38 @@ const MAX_GENERATION_PARTS = 12;
                         await new Promise(resolve => setTimeout(resolve, 6500));
                     }
 
-                    const response = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: requestHeaders,
-                        body: JSON.stringify({
-                            model: model,
-                            messages: requestMessages,
-                            temperature: 0.3,
-                            max_tokens: 2048
-                        })
-                    });
+                    const requestBody = {
+                        model: model,
+                        messages: requestMessages,
+                        temperature: 0.3,
+                        max_tokens: 2048
+                    };
+
+                    if (currentProvider === 'zai' && model === 'glm-4.7-flash') {
+                        requestBody.thinking = { type: 'disabled' };
+                    }
+
+                    let response;
+                    for (let retryAttempt = 0; ; retryAttempt++) {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: requestHeaders,
+                            body: JSON.stringify(requestBody)
+                        });
+
+                        if (currentProvider !== 'zai' ||
+                            response.status !== 429 ||
+                            retryAttempt >= 3) break;
+
+                        const retryError = await response.clone().json().catch(() => ({}));
+                        const retryCode = String(retryError.error?.code ?? '');
+
+                        if (!['1302', '1305'].includes(retryCode)) break;
+
+                        await new Promise(resolve =>
+                            setTimeout(resolve, 10000 * (2 ** retryAttempt))
+                        );
+                    }
 
                     if (!response.ok) {
                         const errData = await response.json().catch(() => ({}));

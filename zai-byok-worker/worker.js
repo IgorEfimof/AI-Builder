@@ -61,6 +61,9 @@ export default {
       messages: body.messages,
       temperature: typeof body.temperature === "number" ? Math.max(0, Math.min(body.temperature, 2)) : 0.3,
       max_tokens: maxTokens,
+      ...(body.thinking?.type === "disabled"
+        ? { thinking: { type: "disabled" } }
+        : {}),
       stream: false
     };
 
