@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "cloudflare-worker/**"
       - ".github/workflows/validate-vibefeedback.yml"
   pull_request:
     branches: [main]
     paths:
       - "index.html"
+      - "cloudflare-worker/**"
       - ".github/workflows/validate-vibefeedback.yml"
 
 permissions:
@@ -42,6 +44,9 @@ jobs:
           print(f"Extracted {len(inline)} inline script(s)")
           PY
           node --check /tmp/ai-builder-inline.js
+
+      - name: Check Cloudflare Worker syntax
+        run: node --input-type=module --check < cloudflare-worker/worker.js
 
       - name: Verify the dedicated AI Builder feed is reachable
         shell: bash
