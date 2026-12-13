@@ -1332,7 +1332,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             }
 
             previewFrame.classList.toggle('select-mode', elementSelectionMode);
-            previewFrame.style.pointerEvents = '';
+            installElementSelection();
 
             if (showingCode) {
                 codeView.value = currentCode || '// Пока нет сгенерированного кода';
@@ -1347,30 +1347,76 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             autoSaveActiveChat();
         }
 
-        // Listen inside the same-origin preview iframe. This avoids coordinate and
-        // stacking-context problems caused by an overlay placed above the iframe.
-        const selectionDocuments = new WeakSet();
+        // Прозрачный слой перехватывает нажатия независимо от скриптов приложения.
+        const selectionOverlay = document.createElement('div');
+        selectionOverlay.style.cssText = 'position:absolute;inset:0;z-index:20;display:none;touch-action:none;cursor:crosshair';
+        previewFrame.parentElement.appendChild(selectionOverlay);
 
-        function handlePreviewElementSelection(e) {
-            if (!elementSelectionMode) return;
-            const el = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
-            if (!el || el === el.ownerDocument.documentElement) return;
-            e.preventDefault();
-            e.stopPropagation();
-            selectVisualElement(el);
+        function hitTest(clientX, clientY) {
+            const doc = previewFrame.contentDocument;
+            if (!doc || !doc.body) return null;
+            const rect = previewFrame.getBoundingClientRect();
+            const style = doc.createElement('style');
+            style.textContent = '*,*::before,*::after{pointer-events:auto!important}';
+            doc.documentElement.appendChild(style);
+            const stack = doc.elementsFromPoint(clientX - rect.left, clientY - rect.top);
+            style.remove();
+            const visible = el => {
+                for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+                    const computed = doc.defaultView.getComputedStyle(n);
+                    if (computed.opacity === '0' || computed.visibility === 'hidden' || computed.display === 'none') return false;
+                }
+                return true;
+            };
+            return stack.find(el => el !== doc.documentElement && visible(el)) || doc.body;
         }
 
-        function installElementSelection() {
-            const doc = previewFrame.contentDocument;
+        // Прокручиваем ближайший доступный контейнер, затем окно приложения.
+        function scrollPreview(start, dx, dy) {
             const win = previewFrame.contentWindow;
-            if (!doc || !win) return;
-            previewFrame.style.pointerEvents = '';
-            if (!selectionDocuments.has(doc)) {
-                // Capture before handlers belonging to the generated application.
-                win.addEventListener('pointerdown', handlePreviewElementSelection, true);
-                win.addEventListener('click', handlePreviewElementSelection, true);
-                selectionDocuments.add(doc);
+            if (!win || !start) return;
+            const root = start.ownerDocument.documentElement;
+            for (let n = start; n && n !== root; n = n.parentElement) {
+                const s = win.getComputedStyle(n);
+                if (!/auto|scroll/.test(s.overflowX + s.overflowY)) continue;
+                const left = n.scrollLeft, top = n.scrollTop;
+                n.scrollBy({ left: dx, top: dy, behavior: 'auto' });
+                if (n.scrollLeft !== left || n.scrollTop !== top) return;
             }
+            win.scrollBy({ left: dx, top: dy, behavior: 'auto' });
+        }
+
+        let gesture = null;
+        selectionOverlay.addEventListener('pointerdown', e => {
+            if (!e.isPrimary || e.button !== 0 || !elementSelectionMode) return;
+            e.preventDefault();
+            selectionOverlay.setPointerCapture(e.pointerId);
+            gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, target: hitTest(e.clientX, e.clientY) };
+        });
+        selectionOverlay.addEventListener('pointermove', e => {
+            if (!gesture || e.pointerId !== gesture.id) return;
+            const dx = gesture.x - e.clientX, dy = gesture.y - e.clientY;
+            if (!gesture.moved && Math.hypot(dx, dy) < 8) return;
+            gesture.moved = true;
+            gesture.x = e.clientX;
+            gesture.y = e.clientY;
+            if (gesture.target) scrollPreview(gesture.target, dx, dy);
+        });
+        selectionOverlay.addEventListener('pointerup', e => {
+            if (!gesture || e.pointerId !== gesture.id) return;
+            if (!gesture.moved && gesture.target && elementSelectionMode) selectVisualElement(gesture.target);
+            gesture = null;
+        });
+        selectionOverlay.addEventListener('pointercancel', () => { gesture = null; });
+        selectionOverlay.addEventListener('lostpointercapture', () => { gesture = null; });
+        selectionOverlay.addEventListener('wheel', e => {
+            e.preventDefault();
+            const target = hitTest(e.clientX, e.clientY);
+            if (target) scrollPreview(target, e.deltaX, e.deltaY);
+        }, { passive: false });
+
+        function installElementSelection() {
+            selectionOverlay.style.display = elementSelectionMode ? 'block' : 'none';
         }
 
         function selectVisualElement(el) {
