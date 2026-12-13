@@ -366,6 +366,7 @@
             .preview-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow-x: visible; }
             .preview-tab { min-width: 0; padding: 11px 3px; font-size: 11px; white-space: normal; line-height: 1.25; }
             .code-view { font-size: 12px; padding: 10px; }
+            .preview-panel.mobile-show { padding-top: calc(var(--safe-top) + 52px); }
         }
         .preview-empty {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -755,7 +756,7 @@
             <button class="mobile-back-btn" onclick="hidePreview()">← Назад к чату</button>
             <div class="preview-tabs">
                 <button class="preview-tab active" data-tab="preview" onclick="switchTab('preview', this)">👁 Внешний вид</button>
-                <button class="preview-tab" data-tab="select" onclick="switchTab('select', this)">🎯 Выбрать элемент</button>
+                <button class="preview-tab" data-tab="select" onclick="elementSelectionMode ? switchTab('preview', document.querySelector('[data-tab=preview]')) : switchTab('select', this)">🎯 Выбрать элемент</button>
                 <button class="preview-tab" data-tab="edit" onclick="editCode(event)">✏️ Править</button>
                 <button class="preview-tab" onclick="copyCode(event)">📋 Копировать</button>
                 <button class="preview-tab" onclick="downloadCode(event)">⬇️ Скачать</button>
