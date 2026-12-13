@@ -2670,7 +2670,7 @@ async function testConnection(provider) {
                 }
 
                 const selectedReadyPrompt = getSelectedPrompt();
-                if (readyPromptEnabled && selectedReadyPrompt && selectedReadyPrompt.text) {
+                if (currentMode !== 'chat' && readyPromptEnabled && selectedReadyPrompt && selectedReadyPrompt.text) {
                     systemPrompt += '\n\nДОПОЛНИТЕЛЬНЫЙ ПРОМПТ ПОЛЬЗОВАТЕЛЯ:\n' + selectedReadyPrompt.text;
                 }
 
