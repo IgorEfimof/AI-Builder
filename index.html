@@ -2763,9 +2763,20 @@ const MAX_GENERATION_PARTS = 12;
                     if (!response.ok) {
                         const errData = await response.json().catch(() => ({}));
                         const errorMessage = errData.error?.message || response.statusText;
+                        const providerErrorCode = String(errData.error?.code ?? '');
+
+                        if (response.status === 429 && currentProvider === 'zai') {
+                            if (providerErrorCode === '1305') {
+                                throw new Error('Z.ai временно перегружен (ошибка 1305). Это ограничение на стороне сервиса, а не ошибка AI Builder или Cloudflare Worker. Попробуйте позже либо переключитесь на другой доступный AI-провайдер.');
+                            }
+                            if (providerErrorCode === '1302') {
+                                throw new Error('Z.ai ограничил частоту запросов для вашего ключа (ошибка 1302). Подождите немного и повторите запрос.');
+                            }
+                            throw new Error(`Z.ai вернул HTTP 429: ${errorMessage}. Проверьте ограничения и состояние ключа.`);
+                        }
 
                         if (response.status === 429) {
-                            throw new Error(`Лимит запросов исчерпан. ${errorMessage}. Попробуйте позже или смените модель.`);
+                            throw new Error(`Провайдер временно ограничил запросы: ${errorMessage}. Попробуйте позже.`);
                         } else if (response.status === 402) {
                             throw new Error(`Требуется оплата. ${errorMessage}. Проверьте баланс кредитов.`);
                         }
