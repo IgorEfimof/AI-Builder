@@ -1332,8 +1332,7 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             }
 
             previewFrame.classList.toggle('select-mode', elementSelectionMode);
-            previewFrame.style.pointerEvents = elementSelectionMode ? 'none' : '';
-            if (selectionOverlay) selectionOverlay.style.display = elementSelectionMode ? 'block' : 'none';
+            previewFrame.style.pointerEvents = '';
 
             if (showingCode) {
                 codeView.value = currentCode || '// Пока нет сгенерированного кода';
@@ -1348,43 +1347,30 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
             autoSaveActiveChat();
         }
 
-        // A parent-document overlay captures taps reliably on mobile Safari.
-        // Events inside the generated iframe can be swallowed by app scripts or touch handling.
-        const selectionOverlay = document.createElement('div');
-        selectionOverlay.setAttribute('aria-label', 'Выбор элемента приложения');
-        Object.assign(selectionOverlay.style, {
-            position: 'absolute',
-            inset: '0',
-            zIndex: '20',
-            display: 'none',
-            background: 'transparent',
-            cursor: 'crosshair',
-            touchAction: 'none'
-        });
-        previewFrame.parentElement.appendChild(selectionOverlay);
+        // Listen inside the same-origin preview iframe. This avoids coordinate and
+        // stacking-context problems caused by an overlay placed above the iframe.
+        const selectionDocuments = new WeakSet();
 
-        function selectElementFromOverlayEvent(e) {
+        function handlePreviewElementSelection(e) {
             if (!elementSelectionMode) return;
+            const el = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+            if (!el || el === el.ownerDocument.documentElement) return;
             e.preventDefault();
             e.stopPropagation();
-            const point = e.touches && e.touches.length ? e.touches[0] : e;
-            const rect = previewFrame.getBoundingClientRect();
-            const doc = previewFrame.contentDocument;
-            if (!doc || !rect.width || !rect.height) return;
-            const x = (point.clientX - rect.left) * (doc.documentElement.clientWidth / rect.width);
-            const y = (point.clientY - rect.top) * (doc.documentElement.clientHeight / rect.height);
-            const el = doc.elementFromPoint(x, y);
-            if (el && el !== doc.documentElement) selectVisualElement(el);
+            selectVisualElement(el);
         }
 
-        selectionOverlay.addEventListener('pointerdown', selectElementFromOverlayEvent, { passive: false });
-        selectionOverlay.addEventListener('touchstart', selectElementFromOverlayEvent, { passive: false });
-
         function installElementSelection() {
-            // The overlay belongs to the builder page, so it remains active even when
-            // the generated iframe replaces its document after generation or refresh.
-            previewFrame.style.pointerEvents = elementSelectionMode ? 'none' : '';
-            selectionOverlay.style.display = elementSelectionMode ? 'block' : 'none';
+            const doc = previewFrame.contentDocument;
+            const win = previewFrame.contentWindow;
+            if (!doc || !win) return;
+            previewFrame.style.pointerEvents = '';
+            if (!selectionDocuments.has(doc)) {
+                // Capture before handlers belonging to the generated application.
+                win.addEventListener('pointerdown', handlePreviewElementSelection, true);
+                win.addEventListener('click', handlePreviewElementSelection, true);
+                selectionDocuments.add(doc);
+            }
         }
 
         function selectVisualElement(el) {
