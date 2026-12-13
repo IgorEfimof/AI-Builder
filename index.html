@@ -1350,12 +1350,15 @@ const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
                 const doc = previewFrame.contentDocument;
                 if (!doc || !doc.documentElement || doc.documentElement.dataset.aiBuilderSelectionReady === '1') return;
                 doc.documentElement.dataset.aiBuilderSelectionReady = '1';
-                doc.addEventListener('click', function(e) {
-                    if (!elementSelectionMode) return;
-                    e.preventDefault(); e.stopPropagation();
-                    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                // Pointer events reliably handle both mouse clicks and touch taps (including iOS).
+                doc.addEventListener('pointerdown', function(e) {
+                    if (!elementSelectionMode || e.button !== 0) return;
                     const el = e.target && e.target.closest ? e.target.closest('body *') : e.target;
-                    if (el) selectVisualElement(el);
+                    if (!el) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+                    selectVisualElement(el);
                 }, true);
             } catch (err) { console.warn('Не удалось включить выбор элемента:', err); }
         }
