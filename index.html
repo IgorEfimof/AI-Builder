@@ -2731,7 +2731,7 @@ const MAX_GENERATION_PARTS = 12;
                         model: model,
                         messages: requestMessages,
                         temperature: 0.3,
-                        max_tokens: 2048
+                        max_tokens: currentProvider === 'cloudflare' ? 4096 : 2048
                     };
 
                     if (currentProvider === 'zai' && model === 'glm-4.7-flash') {
@@ -2805,7 +2805,8 @@ const MAX_GENERATION_PARTS = 12;
                     const hasHtmlStart = /<!doctype html|<html\b|<body\b/i.test(rawText);
                     const hasHtmlEnd = /<\/html\s*>/i.test(rawText);
 
-                    if (hasHtmlEnd || !hasHtmlStart) break;
+                    const wasTruncated = choice.finish_reason === 'length' || choice.finish_reason === 'max_tokens';
+                    if (hasHtmlEnd || (!hasHtmlStart && !wasTruncated)) break;
 
                     if (generationPart >= MAX_GENERATION_PARTS) {
                         throw new Error('Достигнут предел автоматической сборки (12 частей). Неполный проект не сохранён.');
